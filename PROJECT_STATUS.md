@@ -3,7 +3,7 @@
 Last updated: 2026-12-27
 Current phase: P1 — Identity, SQL schema and cases
 Status: IN_PROGRESS
-Next slice: P1.4 — actual SQL Server gate failed at case-list read; compatibility fix prepared, rerun required
+Next slice: P1.4 — actual SQL Server gate failed twice at case-list read; BIT syntax fix prepared, rerun required
 
 ## Phase progress
 
@@ -36,7 +36,7 @@ All requirement IDs are defined in docs/01-requirements.md. P0 and P1.1–P1.3 e
 | F11 | NOT_STARTED | — |
 | F12 | NOT_STARTED | — |
 | F13 | IN_PROGRESS | Auth, seed, case read/change audit and effective history; DB permissions/integrity pending |
-| F14 | IN_PROGRESS | Identity, case and history schema migrations plus T-SQL preview; actual SQL Server tests NOT_RUN |
+| F14 | IN_PROGRESS | Identity, case and history schema migrations plus T-SQL preview; actual migrations reached successfully; full SQL Server gate incomplete |
 | F15 | NOT_STARTED | — |
 | F16 | NOT_STARTED | — |
 | F17 | NOT_STARTED | — |
@@ -44,13 +44,13 @@ All requirement IDs are defined in docs/01-requirements.md. P0 and P1.1–P1.3 e
 | F19 | NOT_STARTED | — |
 | F20 | NOT_STARTED | — |
 | N01 | IN_PROGRESS | Native ARM64 lock/install consistency, ASGI/SQLite and user-confirmed UI health |
-| N02 | IN_PROGRESS | x86-64 SQL Server Developer 16.0.4335.5 started; first gate failed on case-list HTTP 503; rerun pending |
+| N02 | IN_PROGRESS | x86-64 SQL Server Developer 16.0.4335.5 started; two gates failed on case-list HTTP 503; second captured SQLSTATE 42000/native 102; rerun pending |
 | N03 | IN_PROGRESS | Offline FK/unique/check constraint tests; canonical transactional proof pending |
 | N04 | IN_PROGRESS | Local auth deny tests, CSRF and redaction tests; broader security gate pending |
 | N05 | NOT_STARTED | — |
 | N06 | IN_PROGRESS | Minimal readiness/failure signal and UI check; structured logging/jobs later |
 | N07 | IN_PROGRESS | README setup commands, placeholder settings; recovery later |
-| N08 | IN_PROGRESS | Offline GitHub Actions PASS (user-reported run #6, commit 0b18a4b); SQL Server CI first run failed at case-list read (user-reported); fix awaiting rerun |
+| N08 | IN_PROGRESS | Offline GitHub Actions PASS (user-reported run #6, commit 0b18a4b); SQL Server CI failed twice at case-list read (user-reported); BIT syntax fix awaiting rerun |
 | N09 | NOT_STARTED | — |
 | N10 | IN_PROGRESS | Versioned health/auth/me/case/history routes and updated OpenAPI; feed/rule contracts later |
 
@@ -100,7 +100,7 @@ See [P1.3b evidence](docs/evidence/p1-history-lifecycle.md), [P1.3a evidence](do
 
 | Check | Result |
 |---|---|
-| Backend regression | PASS — 59 tests, 1 SQL Server gate explicitly skipped, 1 pre-existing deprecation warning |
+| Backend regression | PASS — 60 tests, 1 SQL Server gate explicitly skipped, 1 pre-existing deprecation warning |
 | Alembic upgrade/metadata, readiness, preview | PASS — disposable SQLite + preview; SQL Server actual NOT_RUN |
 | Argon2id auth/refresh/expiry, CSRF, revocation, scope and audit correlation | PASS |
 | Ruff lint and format | PASS — installed locked environment; uv cache blocked in agent sandbox, direct .venv tools used |
@@ -117,7 +117,10 @@ See [P1.3b evidence](docs/evidence/p1-history-lifecycle.md), [P1.3a evidence](do
 | GitHub offline unit workflow | PASS — user-reported run #6 (52067791011), 35s; Node 20 action deprecation warning, non-failing |
 | Actual SQL Server CI | FAILED — user-reported SQL Server Developer 16.0.4335.5; migrations, seed, readiness and login reached successfully; case list returned 503 |
 | Case query compatibility fix | PASS locally — nullable assignment LEFT JOIN, T-SQL compilation regression and CI SQLSTATE/native-code diagnostics; actual rerun pending |
-| Compatibility fix git commit/push | BLOCKED — git add exit 128, .git/index.lock Operation not permitted |
+| Case query fix git commit/push | PASS — verified HEAD/origin/main at de0c5fb; second real gate still failed |
+| Second real SQL Server gate (de0c5fb) | FAILED — collector-a case list; SELECT SQLSTATE 42000/native 102 |
+| Active-team BIT equality fix | PASS locally — T-SQL compilation regression and 60 backend tests; actual rerun pending |
+| BIT equality fix commit/push | BLOCKED — git add exit 128, .git/index.lock Operation not permitted |
 | Final P1 integration acceptance | NOT_RUN — P1.4 |
 
 ## Open risks and limitations
@@ -129,6 +132,6 @@ See [P1.3b evidence](docs/evidence/p1-history-lifecycle.md), [P1.3a evidence](do
 
 ## Next step
 
-P1.4 first real SQL Server gate failed on case list after startup/migration/seed/auth. A portability fix simplifies the query to a filtered assignment LEFT JOIN without CASE/EXISTS projection; existing authorization semantics retained. Exact native cause unknown because prior 503 sanitized database errors. CI-only diagnostics now emit SQLSTATE/native error codes, not raw exceptions or bind values. Commit/push the fix, then open GitHub Actions > SQL Server P1 integration > Run workflow (branch main). Confirm available included runner minutes before starting; no automatic cloud resource or local container started. Record the exact commit, workflow URL, SQL Server version/image ID and results. Do not substitute DDL preview or SQLite for this evidence.
+P1.4 second real gate (de0c5fb) still returned 503 for collector-a after startup/migrations/seed/login. New diagnostics captured SELECT SQLSTATE 42000/native 102 (syntax error). Compiling the active-team membership query revealed invalid T-SQL BIT predicates IS 1; changed both enabled predicates to equality with true(), which compiles to = 1. No authorization semantics changed. A regression test checks the generated T-SQL; the CI-only diagnostic now prints the parameterized SELECT template on error 102 without bind values. The exact failing statement was not captured in the second run; the actual SQL Server rerun must verify the diagnosis. Commit/push, then open GitHub Actions > SQL Server P1 integration > Run workflow (main). Confirm included runner minutes and record exact commit, workflow URL, SQL Server version/image ID and result. SQLite or SQL compilation alone cannot satisfy this gate.
 
 The default app stays offline; no hybrid/Azure connection, no real bank data, no changes to the user's active database. SA is scoped to the disposable CI fixture only; production-style DB roles/grants and stored procedure/tuning evidence remain P5. No P2 before the gate report and explicit user approval.

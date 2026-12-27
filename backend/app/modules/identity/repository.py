@@ -1,7 +1,7 @@
 from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import select, update
+from sqlalchemy import select, true, update
 from sqlalchemy.orm import Session
 
 from app.modules.identity.models import (
@@ -14,6 +14,20 @@ from app.modules.identity.models import (
     UserRole,
 )
 from app.modules.identity.schemas import Actor
+
+
+def active_team_query(user_id: UUID):
+    # SQL Server BIT accepts equality, not the SQLite-specific "IS 1" form.
+    return (
+        select(Team.id)
+        .join(TeamMember, TeamMember.team_id == Team.id)
+        .where(
+            TeamMember.user_id == user_id,
+            TeamMember.enabled == true(),
+            Team.enabled == true(),
+        )
+        .order_by(Team.id)
+    )
 
 
 class IdentityRepository:
@@ -33,14 +47,7 @@ class IdentityRepository:
             .where(UserRole.user_id == user_id)
             .order_by(Role.code)
         ).all()
-        teams = self.session.scalars(
-            select(Team.id)
-            .join(TeamMember, TeamMember.team_id == Team.id)
-            .where(
-                TeamMember.user_id == user_id, TeamMember.enabled.is_(True), Team.enabled.is_(True)
-            )
-            .order_by(Team.id)
-        ).all()
+        teams = self.session.scalars(active_team_query(user_id)).all()
         try:
             return Actor(
                 id=user.id,

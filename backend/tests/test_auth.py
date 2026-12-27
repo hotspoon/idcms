@@ -237,3 +237,16 @@ def test_persistent_readiness_requires_latest_revision(monkeypatch, tmp_path: Pa
             assert client.get("/api/v1/health/ready").status_code == 200
     finally:
         engine.dispose()
+
+
+def test_mssql_active_membership_uses_bit_equality():
+    from sqlalchemy.dialects import mssql
+
+    from app.modules.identity.repository import active_team_query
+
+    statement = str(
+        active_team_query(fixture_id("user:collector-a")).compile(dialect=mssql.dialect())
+    )
+    assert "team_member.enabled = 1" in statement
+    assert "team.enabled = 1" in statement
+    assert " IS 1" not in statement

@@ -81,6 +81,10 @@ def engine_for(database: str, *, admin: bool = False):
             f"CI DB diagnostic: operation={operation} sqlstate={state} "
             f"native={','.join(native_codes) or 'unknown'}"
         )
+        # Syntax errors on parameterized SELECTs: show the actual placeholder template,
+        # never the bound values or connection details. Restricted to the synthetic CI fixture.
+        if operation == "SELECT" and "102" in native_codes and "?" in (context.statement or ""):
+            print(f"CI SELECT template: {context.statement}")
 
     return engine
 
