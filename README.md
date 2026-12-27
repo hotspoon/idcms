@@ -1,7 +1,7 @@
 # IDCMS — Intelligent Debt Collection Management System
-**Enterprise portfolio project · P1.2 local authentication implemented**
+**Enterprise portfolio project · P1.3a scoped case reads implemented**
 
-A single, original, synthetic banking collections system designed around the Senior Backend and Data Developer vacancy at Staffconnect (Dubai, UAE, reference SP074-464). This is a synthetic portfolio project with a P0 application scaffold and P1.2 local identity and authentication, not a real bank system or a claim of access to ICBS/AFS.
+A single, original, synthetic banking collections system designed around the Senior Backend and Data Developer vacancy at Staffconnect (Dubai, UAE, reference SP074-464). This is a synthetic portfolio project with a P0 application scaffold, local identity/authentication, and P1.3a synthetic case reads, not a real bank system or a claim of access to ICBS/AFS.
 
 ## Quick start (untuk kamu)
 1. Buka folder project IDCMS ini di coding agent/IDE.
@@ -23,7 +23,7 @@ A single, original, synthetic banking collections system designed around the Sen
 | P5 | Scheduler, security, audit and KPI analytics |
 | P6 | Integration evidence, benchmarks and portfolio demo |
 
-Current implementation status: see [PROJECT_STATUS.md](PROJECT_STATUS.md). Detailed tasks and gates: [implementation plan](docs/09-implementation-plan.md). P0 local acceptance gate has passed; P1 is in progress. P1.1 identity schema and P1.2 local authentication are implemented and locally tested; case workflows remain pending. See the actual [P0 evidence](docs/evidence/p0-local.md).
+Current implementation status: see [PROJECT_STATUS.md](PROJECT_STATUS.md). Detailed tasks and gates: [implementation plan](docs/09-implementation-plan.md). P0 local acceptance gate has passed; P1 is in progress. P1.1 identity schema, P1.2 local authentication and P1.3a scoped case reads are locally tested; P1.3a browser case visibility was user-confirmed on 2026-12-27. Effective history and lifecycle transitions remain P1.3b. See the actual [P0 evidence](docs/evidence/p0-local.md).
 
 ## Run the P0 foundation locally
 
@@ -72,7 +72,31 @@ make build
 make migration-sql    # SQL Server DDL preview only; no server connection
 ```
 
-Local auth is deliberately loopback-only (Argon2id credentials, 15-minute opaque access tokens, 8-hour absolute rotating HttpOnly refresh, exact-origin CSRF protection). See [ADR 013](docs/adr/013-local-session.md) and [P1.2 evidence](docs/evidence/p1-auth.md). No case list, public deployment or real SQL Server integration yet. Local browser authentication checks were user-confirmed on 2026-12-27; see the evidence for verification limits.
+Local auth is deliberately loopback-only (Argon2id credentials, 15-minute opaque access tokens, 8-hour absolute rotating HttpOnly refresh, exact-origin CSRF protection). See [ADR 013](docs/adr/013-local-session.md) and [P1.2 evidence](docs/evidence/p1-auth.md). No public deployment or real SQL Server integration yet. Local browser authentication checks were user-confirmed on 2026-12-27; see the evidence for verification limits.
+
+## P1.3a — Synthetic scoped case queue
+
+Stop the API before the explicit migration. From the project root:
+
+```bash
+make migrate PROFILE=offline
+make seed-identity USERNAME=collector-a
+make seed-identity USERNAME=collector-b
+make seed-cases PROFILE=offline
+DATABASE_URL=sqlite+pysqlite:///data/idcms.sqlite make dev PROFILE=offline
+```
+
+Existing identities are unchanged, including passwords. Seed both collectors before seeding cases, and optionally seed `supervisor-a`, `auditor`, and `platform-admin` using the same identity command to test each role. The case seed creates four synthetic cases once; rerun is a no-op. No source integration or case mutation is exposed.
+
+| Identity | Expected visible cases |
+|---|---|
+| collector-a | 1 assigned open case (DPD 45) |
+| collector-b | 1 assigned open case (DPD 75) |
+| supervisor-a | 3 TEAM-A cases (two open, one cured) |
+| auditor | All 4 cases |
+| platform-admin | No case access (API 403) |
+
+In the browser, open Collection cases, filter Open/Cured, and click the masked account reference to read detail. Refresh or sign in again if the session expires. Revision 0003 adds customer, account, loan_snapshot, case_record and assignment; existing identity/auth rows are retained. Snapshot data is a synthetic fixture, not a real reconciled feed. History and automated case closure are pending P1.3b; scoring and allocation remain P3. See [P1.3a evidence](docs/evidence/p1-cases-read.md) and [ADR 014](docs/adr/014-case-history-policy.md).
 
 ## Reading order and authority
 | File | Purpose |

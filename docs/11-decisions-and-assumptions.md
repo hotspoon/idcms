@@ -16,6 +16,7 @@
 | 011 | Synthetic/no real delivery | No bank access, no personal data, no outbound collection. |
 | 012 | No mandatory live demo | Free-tier may pause/change, recorded demo and CI sufficient to show engineering. |
 | 013 | Local opaque session | Access in memory, rotating HttpOnly refresh and database digests; loopback only. See adr/013-local-session.md. |
+| 014 | Case lifecycle, current-scope authorization and effective history | User confirmed first recommended policies; see adr/014-case-history-policy.md. |
  
 ## Business assumptions to confirm before changing
 - Source contracts and naming fictional; actual ICBS/AFS schemas unknown. Simulate actual Oracle views/CSV.

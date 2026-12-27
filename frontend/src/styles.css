@@ -57,3 +57,12 @@ form input {
 form input:focus-visible { outline: 3px solid #467ab1; outline-offset: 2px; }
 form button { justify-self: stretch; margin-top: .5rem; }
 button.secondary { background: #fff; color: #234d76; border: 1px solid #234d76; }
+.table-scroll { overflow-x: auto; margin-top: 1.2rem; }
+.case-table { border-collapse: collapse; width: 100%; text-align: left; white-space: nowrap; }
+.case-table th, .case-table td { border-bottom: 1px solid #dce3ea; padding: .8rem .6rem; font-size: .9rem; }
+.case-table th { color: #475569; background: #f5f7fa; }
+.case-link { background: transparent; color: #234d76; text-decoration: underline; padding: .25rem; }
+.queue-actions { display: flex; gap: .6rem; margin-top: 1rem; }
+.case-detail { border-top: 1px solid #dce3ea; margin-top: 1.25rem; padding-top: 1rem; }
+.case-detail h2 { margin: 0; font-size: 1.2rem; }
+select { font: inherit; padding: .45rem; border: 1px solid #9aabba; border-radius: 5px; background: white; }

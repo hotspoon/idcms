@@ -53,9 +53,9 @@ def test_rejects_unsupported_settings(
         Settings(_env_file=None)
 
 
-def test_no_business_or_schema_endpoints() -> None:
+def test_unimplemented_business_or_schema_endpoints() -> None:
     with TestClient(create_app(Settings(_env_file=None))) as client:
-        for path in ("/api/v1/cases", "/docs", "/openapi.json"):
+        for path in ("/api/v1/rules", "/docs", "/openapi.json"):
             response = client.get(path)
             assert response.status_code == 404
             assert response.headers["content-type"] == "application/problem+json"
@@ -70,6 +70,8 @@ def test_openapi_describes_implemented_routes() -> None:
         "/api/v1/auth/refresh",
         "/api/v1/auth/logout",
         "/api/v1/me",
+        "/api/v1/cases",
+        "/api/v1/cases/{case_id}",
     }
     assert schema == json.loads((PROJECT_ROOT / "contracts/openapi.json").read_text())
 

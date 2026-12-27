@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { AuthError, resume, signIn, signOut } from './auth';
 import type { LocalSession } from './auth';
+import { CaseQueue } from './CaseQueue';
 import { checkHealth } from './health';
 import type { HealthResult } from './health';
 
@@ -56,7 +57,7 @@ function SystemStatus() {
           {live === 'unavailable' || ready === 'unavailable' ? (
             <p role="alert" className="notice">Check that the local backend is running, then retry.</p>
           ) : null}
-          <p className="footnote">This foundation does not contain customer data or connect to a bank.</p>
+          <p className="footnote">This demo uses synthetic data only and does not connect to a bank.</p>
         </section>
 
     </>
@@ -172,6 +173,7 @@ export function App() {
             </form>
           </section>
         )}
+        {session && session.actor.roles.some(role => ['COLLECTOR', 'TEAM_SUPERVISOR', 'AUDITOR'].includes(role)) && <CaseQueue key={session.access} access={session.access} />}
         <SystemStatus />
       </main>
     </>

@@ -15,6 +15,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from app.core.config import Settings
 from app.core.db import build_engine, check_database
 from app.core.errors import problem, problem_response
+from app.modules.cases.router import router as cases_router
 from app.modules.identity.router import router as identity_router
 from app.modules.identity.service import AuthService, utc_now
 
@@ -34,7 +35,7 @@ def create_app(
         engine = build_engine(config)
         application.state.auth_service = AuthService(sessionmaker(engine), clock)
         required_revision = (
-            None if config.database_url == "sqlite+pysqlite:///:memory:" else "0002_session"
+            None if config.database_url == "sqlite+pysqlite:///:memory:" else "0003_cases"
         )
         application.state.readiness_check = (
             readiness_check
@@ -96,6 +97,7 @@ def create_app(
         )
 
     application.include_router(identity_router)
+    application.include_router(cases_router)
 
     @application.get("/api/v1/health/live", response_model=Health)
     def live() -> Health:

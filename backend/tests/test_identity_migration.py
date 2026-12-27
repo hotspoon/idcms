@@ -74,9 +74,14 @@ def test_upgrade_idempotent_and_models_match(migrated: Connection) -> None:
         "team",
         "team_member",
         "user_role",
+        "customer",
+        "account",
+        "loan_snapshot",
+        "case_record",
+        "assignment",
     }
     assert migrated.execute(text("SELECT version_num FROM alembic_version")).scalar_one() == (
-        "0002_session"
+        "0003_cases"
     )
 
 
@@ -197,6 +202,11 @@ def test_sql_server_preview_is_not_integration() -> None:
     assert "CREATE TABLE AUTH_SESSION" in ddl
     assert "ISJSON(MASKED_AFTER)" in ddl
     assert "NVARCHAR(MAX)" in ddl
+    assert "CREATE UNIQUE INDEX UX_CASE_OPEN" in ddl
+    assert "WHERE CLOSED_AT IS NULL" in ddl
+    assert "CREATE UNIQUE INDEX UX_ASSIGNMENT_ACTIVE" in ddl
+    assert "WHERE ENDED_AT IS NULL" in ddl
+    assert "NUMERIC(19, 2)" in ddl
 
 
 def test_downgrade_refused(migrated: Connection) -> None:

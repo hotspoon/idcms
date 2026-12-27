@@ -113,7 +113,14 @@ Alembic revision `0001_identity` creates app_user, role, user_role, team and tea
 
 The revision is forward-only to avoid destructive downgrade; use an approved recovery snapshot if needed. P1.2 adds revision 0002_session (auth_session and audit_event), with explicit synthetic seed CLI and audited initial grants. Session rotation/revocation and auth audit share transactions. P1.2 does not implement arbitrary role mutations or effective periods. Identity history and team membership effective periods are deferred to the P1.3 policy review/implementation slice.
 
+## P1.3a implemented case read subset
+
+Revision `0003_cases` creates customer, account, loan_snapshot, case_record, and assignment. It stores a composite account/snapshot FK, AED Decimal amounts, case state/closed_at consistency, active case and assignment filtered unique indexes for SQLite and MSSQL preview, and bounded fields. Snapshot source_run_id is deterministic fixture provenance (FK to the future P2 job registry not implemented); case snapshot pointer is explicitly selected by the fixture, not an ingestion publisher. Rule/decision assignment provenance, contact, score and actual source integrations remain later work. Migration is forward-only and additive.
+
 ## 4.4 History and invariants
+
+Confirmed policy: customer/account/team membership effective periods use half-open UTC intervals. Close prior and append next atomically, no backdating in P1.3; legacy memberships have no invented pre-migration history. P1.3b implements history services and as-of queries; no historical authority may expand present scope.
+
 - Valid intervals are half-open [start,end), end null means open. Close old and append new using transaction/lock; filtered unique open row where possible. Rule dates use DATE, customer history and assignment intervals use UTC timestamps.
 - Loan snapshots append revised report-date rows (source_revision monotonic per key), never overwrite old snapshots. As-of reporting chooses highest published revision with received_at <= requested cutoff, then appropriate report_date. Reject equal external revision with different payload. Never select a future report.
 - A payment event is never updated/deleted; source corrections produce a distinct reversal plus replacement posting. Cumulative reversed amount <= original signed positive posting; no reversal of reversal in v1.

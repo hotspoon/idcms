@@ -48,3 +48,8 @@ seed-identity:
 	@test "$(PROFILE)" = offline || (echo "Only offline synthetic seeding is supported"; exit 1)
 	@test -n "$(USERNAME)" || (echo "Usage: make seed-identity USERNAME=collector-a"; exit 1)
 	cd backend && DATABASE_URL=sqlite+pysqlite:///data/idcms.sqlite uv run --locked --no-sync python -m app.modules.identity.seed "$(USERNAME)"
+
+.PHONY: seed-cases
+seed-cases:
+	@test "$(PROFILE)" = offline || (echo "Only offline synthetic seeding is supported"; exit 1)
+	cd backend && DATABASE_URL=sqlite+pysqlite:///data/idcms.sqlite uv run --locked --no-sync python -m app.modules.cases.seed

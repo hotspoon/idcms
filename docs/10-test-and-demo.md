@@ -79,3 +79,7 @@ Measure p50/p95/p99 latency, throughput, error %, peak RSS/VM pressure, batch ro
 - README links to diagrams/OpenAPI, actual screenshots or video, synthetic seed and reproducible demo script.
 - docs/evidence/ with sanitized test output, DB migration version, T-SQL plans, index before/after benchmark, Oracle SELECT and denied grants, Vault and TDE verification status, audit integrity test, recovery drill and traceability.
 - No real banking data, actual secrets, fabricated cloud uptime or fake benchmark. If test fails/blocked, record it and action.
+
+## P1.3a scoped case fixtures
+
+The four-case local smoke fixture has TEAM-A assigned OPEN, TEAM-A unassigned OPEN, TEAM-B assigned OPEN and TEAM-A CURED with ended assignment. Verify collector assignment-only/current membership access, supervisor team reads including cured, auditor masked global access, admin denied, invisible cursor/detail 404, role-header forgery ignored, immediate membership/assignment revocation on subsequent read, decimal-string amounts, filtered unique open/assignment constraints and audit trace correlation. P1.3b must separately verify as-of boundary, no backdating or period overlap, atomic history/audit and newer verified cure/re-delinquency transitions. See actual evidence in docs/evidence/p1-cases-read.md.

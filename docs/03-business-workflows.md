@@ -16,6 +16,10 @@ Source report snapshot includes oldest unpaid contractual due date and amount ov
 
 These bucket intervals are inclusive, exhaustive and non-overlapping for valid DPD. They are seeded into versioned rules; new approved versions may change cutoffs with validation. Portfolio KPI roll/cure uses fixed default baseline bucket mapping across periods or explicitly same reporting taxonomy version, not changed segmentation definitions mid-period.
 
+### Confirmed P1.3 case policy (2026-12-27)
+
+A newer verified zero-overdue snapshot closes the OPEN case as CURED and ends its active assignment atomically. A later qualifying delinquency creates a new case, never reopens the cured record. Collector access ends with assignment; supervisor current team scope and auditor masked global access retain historical case visibility. P1.3a fixtures demonstrate these read states only; transition service remains P1.3b. Task/PTP effects remain a P4 policy checkpoint.
+
 ## 3.2 Rule version and approval
 ```mermaid
 stateDiagram-v2
