@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { AuthError } from './auth';
+import { CaseHistory } from './CaseHistory';
 import { getCase, listCases } from './cases';
 import type { CasePage, CaseStatus, CaseSummary } from './cases';
 
@@ -79,6 +80,7 @@ export function CaseQueue({ access }: { access: string }) {
           <div className="status-row"><dt>Preferred language</dt><dd>{detail.preferred_language}</dd></div>
           <div className="status-row"><dt>Status</dt><dd>{detail.status}</dd></div>
         </dl>}
+        {detail && <CaseHistory key={detail.id} access={access} caseId={detail.id} />}
       </div>}
     </section>
   );

@@ -1,7 +1,7 @@
 # IDCMS — Intelligent Debt Collection Management System
-**Enterprise portfolio project · P1.3a scoped case reads implemented**
+**Enterprise portfolio project · P1.3 local case and history workflows implemented**
 
-A single, original, synthetic banking collections system designed around the Senior Backend and Data Developer vacancy at Staffconnect (Dubai, UAE, reference SP074-464). This is a synthetic portfolio project with a P0 application scaffold, local identity/authentication, and P1.3a synthetic case reads, not a real bank system or a claim of access to ICBS/AFS.
+A single, original, synthetic banking collections system designed around the Senior Backend and Data Developer vacancy at Staffconnect (Dubai, UAE, reference SP074-464). This is a synthetic portfolio project with a P0 application scaffold, local identity/authentication, and P1.3 synthetic case reads, effective history and lifecycle services, not a real bank system or a claim of access to ICBS/AFS.
 
 ## Quick start (untuk kamu)
 1. Buka folder project IDCMS ini di coding agent/IDE.
@@ -23,7 +23,7 @@ A single, original, synthetic banking collections system designed around the Sen
 | P5 | Scheduler, security, audit and KPI analytics |
 | P6 | Integration evidence, benchmarks and portfolio demo |
 
-Current implementation status: see [PROJECT_STATUS.md](PROJECT_STATUS.md). Detailed tasks and gates: [implementation plan](docs/09-implementation-plan.md). P0 local acceptance gate has passed; P1 is in progress. P1.1 identity schema, P1.2 local authentication and P1.3a scoped case reads are locally tested; P1.3a browser case visibility was user-confirmed on 2026-12-27. Effective history and lifecycle transitions remain P1.3b. See the actual [P0 evidence](docs/evidence/p0-local.md).
+Current implementation status: see [PROJECT_STATUS.md](PROJECT_STATUS.md). Detailed tasks and gates: [implementation plan](docs/09-implementation-plan.md). P0 local acceptance gate has passed; P1 is in progress. P1.1 identity schema, P1.2 local authentication and P1.3a scoped case reads are locally tested; P1.3a browser case visibility was user-confirmed on 2026-12-27. P1.3b effective history and verified-snapshot lifecycle services are implemented and locally tested; the final P1.4 SQL Server gate remains pending. See the actual [P0 evidence](docs/evidence/p0-local.md).
 
 ## Run the P0 foundation locally
 
@@ -96,7 +96,18 @@ Existing identities are unchanged, including passwords. Seed both collectors bef
 | auditor | All 4 cases |
 | platform-admin | No case access (API 403) |
 
-In the browser, open Collection cases, filter Open/Cured, and click the masked account reference to read detail. Refresh or sign in again if the session expires. Revision 0003 adds customer, account, loan_snapshot, case_record and assignment; existing identity/auth rows are retained. Snapshot data is a synthetic fixture, not a real reconciled feed. History and automated case closure are pending P1.3b; scoring and allocation remain P3. See [P1.3a evidence](docs/evidence/p1-cases-read.md) and [ADR 014](docs/adr/014-case-history-policy.md).
+In the browser, open Collection cases, filter Open/Cured, and click the masked account reference to read detail. Refresh or sign in again if the session expires. Revision 0003 adds customer, account, loan_snapshot, case_record and assignment; existing identity/auth rows are retained. Snapshot data is a synthetic fixture, not a real reconciled feed. History and verified-snapshot lifecycle services are implemented in P1.3b; P2 will connect validated publication and P3 adds scoring/allocation. See [P1.3a evidence](docs/evidence/p1-cases-read.md) and [ADR 014](docs/adr/014-case-history-policy.md).
+
+## P1.3b — Account history and lifecycle
+
+For an existing local database, stop the API and run:
+
+```bash
+make migrate PROFILE=offline
+DATABASE_URL=sqlite+pysqlite:///data/idcms.sqlite make dev PROFILE=offline
+```
+
+Revision 0004_history adds effective-dated customer, account and team membership history. Existing records receive a baseline at migration time; earlier unknown history stays unknown. No reseed or credential changes needed. In Collection cases, open a case and use **Account history** with a UTC timestamp to see the recorded account/customer context and published snapshot as-of that time. Earlier unknown periods are shown as unavailable. Current permissions always govern history. P1.3 doesn't expose edits or unverified snapshot submission. The internal lifecycle service is exercised with verified synthetic facts in automated tests: append, duplicate, older revision, cure and end assignment, then new case on renewed delinquency. P2 will call the service only after actual validated publication. See [P1.3b evidence](docs/evidence/p1-history-lifecycle.md).
 
 ## Reading order and authority
 | File | Purpose |

@@ -79,9 +79,12 @@ def test_upgrade_idempotent_and_models_match(migrated: Connection) -> None:
         "loan_snapshot",
         "case_record",
         "assignment",
+        "customer_history",
+        "account_history",
+        "team_member_history",
     }
     assert migrated.execute(text("SELECT version_num FROM alembic_version")).scalar_one() == (
-        "0003_cases"
+        "0004_history"
     )
 
 
@@ -206,6 +209,9 @@ def test_sql_server_preview_is_not_integration() -> None:
     assert "WHERE CLOSED_AT IS NULL" in ddl
     assert "CREATE UNIQUE INDEX UX_ASSIGNMENT_ACTIVE" in ddl
     assert "WHERE ENDED_AT IS NULL" in ddl
+    assert "CREATE UNIQUE INDEX UX_CUSTOMER_HISTORY_OPEN" in ddl
+    assert "SYSUTCDATETIME()" in ddl
+    assert "INSERT INTO TEAM_MEMBER_HISTORY" in ddl
     assert "NUMERIC(19, 2)" in ddl
 
 
@@ -213,3 +219,72 @@ def test_downgrade_refused(migrated: Connection) -> None:
     with pytest.raises(RuntimeError, match="Forward-only"):
         command.downgrade(config(migrated), "base")
     assert "app_user" in inspect(migrated).get_table_names()
+
+
+def test_history_upgrade_backfills_existing_without_inventing_past() -> None:
+    from datetime import timedelta
+
+    from sqlalchemy.orm import Session
+
+    from app.modules.cases.history import account_at, customer_at, membership_at
+    from app.modules.cases.models import Account, Customer
+
+    engine = db.build_engine(Settings(_env_file=None, database_url="sqlite+pysqlite:///:memory:"))
+    customer_id, account_id = UUID(int=100), UUID(int=101)
+    try:
+        with engine.begin() as connection:
+            cfg = config(connection)
+            command.upgrade(cfg, "0003_cases")
+            seed(connection)
+            connection.execute(
+                Customer.__table__.insert(),
+                {
+                    "id": customer_id,
+                    "source_system": "SYNTHETIC",
+                    "external_customer_id": "C-TEST",
+                    "display_name": "Synthetic Existing",
+                    "preferred_language": "en",
+                },
+            )
+            connection.execute(
+                Account.__table__.insert(),
+                {
+                    "id": account_id,
+                    "customer_id": customer_id,
+                    "team_id": TEAM,
+                    "source_system": "SYNTHETIC",
+                    "external_account_id": "A-TEST",
+                    "product_code": "RETAIL_LOAN",
+                    "status": "ACTIVE",
+                },
+            )
+            command.upgrade(cfg, "head")
+            command.check(cfg)
+            with Session(bind=connection) as session:
+                future = datetime(2099, 1, 1)
+                customer = customer_at(session, customer_id, future)
+                account = account_at(session, account_id, future)
+                member = membership_at(session, TEAM, USER, future)
+                assert customer.display_initial == "S" and customer.preferred_language == "en"
+                assert account.team_id == TEAM and member.enabled
+                assert (
+                    customer_at(
+                        session, customer_id, customer.valid_from_utc - timedelta(microseconds=1)
+                    )
+                    is None
+                )
+                assert (
+                    account_at(
+                        session, account_id, account.valid_from_utc - timedelta(microseconds=1)
+                    )
+                    is None
+                )
+                assert (
+                    membership_at(
+                        session, TEAM, USER, member.valid_from_utc - timedelta(microseconds=1)
+                    )
+                    is None
+                )
+                assert session.get(Customer, customer_id).display_name == "Synthetic Existing"
+    finally:
+        engine.dispose()

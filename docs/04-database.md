@@ -69,7 +69,9 @@ Conventions: internal PK id UUID/uniqueidentifier, FK same type, created_at/upda
 | collector_language | user_id, language_code composite unique |
 | delegation_grant | approver_id, team_id, tier, min_amount, max_amount nullable (unbounded), valid_from/to UTC, enabled; amount bounds and valid interval checks |
 | customer | source_system, external_customer_id unique composite, display_name, preferred_language, synthetic_identifier_ciphertext nullable, ciphertext_key_version nullable, current record and version |
-| customer_history | customer_id, valid_from_utc, valid_to_utc nullable, field snapshot (masked/ciphertext only), change_run_id; no period overlap; append new + close previous in same transaction |
+| customer_history | customer_id, valid_from_utc, valid_to_utc nullable, field snapshot (display initial and language), change_run_id; append new + close previous in same transaction |
+| account_history | account_id, valid_from_utc, valid_to_utc, customer_id, team_id, product, currency, status, change_run_id |
+| team_member_history | team_id, user_id, valid_from_utc, valid_to_utc, enabled, change_run_id |
 | account | customer_id, team_id, source_system, external_account_id unique composite, product_code, currency='AED', status, row_version |
 | loan_snapshot | account_id, report_date, source_revision, oldest_unpaid_due_date nullable, overdue_amount >=0, outstanding_amount >=0, dpd >=0, source_run_id, received_at, payload_hash; unique(account_id,report_date,source_revision); append only |
 | case_record | account_id, opened_at, closed_at nullable, status OPEN/CURED, row_version; filtered unique active per account; derived current case summary references latest verified snapshot |
@@ -119,12 +121,12 @@ Revision `0003_cases` creates customer, account, loan_snapshot, case_record, and
 
 ## 4.4 History and invariants
 
-Confirmed policy: customer/account/team membership effective periods use half-open UTC intervals. Close prior and append next atomically, no backdating in P1.3; legacy memberships have no invented pre-migration history. P1.3b implements history services and as-of queries; no historical authority may expand present scope.
+Confirmed policy: customer/account/team membership effective periods use half-open UTC intervals. Close prior and append next atomically, no backdating in P1.3; legacy memberships have no invented pre-migration history. P1.3b implements history services and as-of queries; no historical authority may expand present scope. Revision 0004_history creates the three history tables, filtered unique open rows and interval checks. Legacy records receive a migration-time baseline; new fixtures receive a seed-time baseline. Customer/account changes use optimistic version CAS; membership changes use the expected open-period start and CAS closure. Current record, closed/open history and masked audit are written in the same caller-owned transaction. No backdated writes; the caller must roll back on conflicts. Account association/currency/source keys remain immutable in P1.3. Changes of team routing or membership revoke case access immediately on the next read; assignment eligibility reconciliation stays P3.
 
 - Valid intervals are half-open [start,end), end null means open. Close old and append new using transaction/lock; filtered unique open row where possible. Rule dates use DATE, customer history and assignment intervals use UTC timestamps.
 - Loan snapshots append revised report-date rows (source_revision monotonic per key), never overwrite old snapshots. As-of reporting chooses highest published revision with received_at <= requested cutoff, then appropriate report_date. Reject equal external revision with different payload. Never select a future report.
 - A payment event is never updated/deleted; source corrections produce a distinct reversal plus replacement posting. Cumulative reversed amount <= original signed positive posting; no reversal of reversal in v1.
-- Every business state change writes audit/outbox in same database transaction, even if using stored procedure. Effective history answers *what was valid when*; audit answers *who changed what and why*.
+- Every business state change writes audit in the same database transaction, even if using stored procedure; events requiring outbound delivery also write outbox when that component is implemented (P4/P5). Effective history answers *what was valid when*; audit answers *who changed what and why*.
 - SQL constraints and service validation both needed; test actual SQL Server filtered indexes, isolation and grants. Avoid cascade deletes of facts/audit. Deactivate users/cases rather than deleting historical records.
 
 ## 4.5 Suggested filtered indexes / query tuning

@@ -37,3 +37,16 @@ export function listCases(access: string, status: CaseStatus = '', cursor: strin
 export function getCase(access: string, id: string, request = fetch) {
   return read<CaseSummary>('/' + encodeURIComponent(id), access, request);
 }
+
+export type CaseHistory = {
+  case_id: string;
+  as_of: string;
+  account: { valid_from: string; valid_to: string | null; team: string; status: string; product_code: string; currency: 'AED' } | null;
+  customer: { valid_from: string; valid_to: string | null; preferred_language: string } | null;
+  snapshot: { report_date: string; source_revision: number; received_at: string; dpd: number; overdue_amount: string; outstanding_amount: string } | null;
+};
+
+export function getCaseHistory(access: string, id: string, asOf: string, request = fetch) {
+  const params = new URLSearchParams({ as_of: asOf });
+  return read<CaseHistory>('/' + encodeURIComponent(id) + '/history?' + params.toString(), access, request);
+}

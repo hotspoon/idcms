@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session, sessionmaker
 from app.core.config import Settings
 from app.core.db import build_engine
 from app.modules.audit.models import AuditEvent
+from app.modules.cases.history_models import TeamMemberHistory
 from app.modules.identity.models import AppUser, Role, RoleCode, Team, TeamMember, UserRole
 from app.modules.identity.service import HASHER
 
@@ -62,6 +63,10 @@ def seed_identity(session: Session, username: str, password_hash: str, now: date
     session.add(UserRole(user_id=user_id, role_id=fixture_id(f"role:{role_code}")))
     if team_id:
         session.add(TeamMember(team_id=team_id, user_id=user_id))
+        session.flush()
+        session.add(
+            TeamMemberHistory(team_id=team_id, user_id=user_id, valid_from_utc=now, enabled=True)
+        )
     trace = uuid4()
     for action, entity_type, entity_id in (
         ("DEMO_IDENTITY_CREATED", "APP_USER", user_id),

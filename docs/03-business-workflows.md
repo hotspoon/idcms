@@ -18,7 +18,7 @@ These bucket intervals are inclusive, exhaustive and non-overlapping for valid D
 
 ### Confirmed P1.3 case policy (2026-12-27)
 
-A newer verified zero-overdue snapshot closes the OPEN case as CURED and ends its active assignment atomically. A later qualifying delinquency creates a new case, never reopens the cured record. Collector access ends with assignment; supervisor current team scope and auditor masked global access retain historical case visibility. P1.3a fixtures demonstrate these read states only; transition service remains P1.3b. Task/PTP effects remain a P4 policy checkpoint.
+A newer verified zero-overdue snapshot closes the OPEN case as CURED and ends its active assignment atomically. A later qualifying delinquency creates a new case, never reopens the cured record. Collector access ends with assignment; supervisor current team scope and auditor masked global access retain historical case visibility. P1.3a fixtures demonstrate read states; P1.3b implements the transition service for already verified internal facts. Compare (report_date, source_revision): a higher revision for the same date is a newer verified snapshot, while an earlier key is retained for historical queries without changing the current case. P2 owns verification and publication; P1.3 does not expose a snapshot write endpoint. Task/PTP effects remain a P4 policy checkpoint.
 
 ## 3.2 Rule version and approval
 ```mermaid

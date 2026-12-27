@@ -14,6 +14,7 @@ from sqlalchemy.orm import Session, sessionmaker
 from app.core.config import Settings
 from app.core.db import build_engine
 from app.modules.audit.models import AuditEvent
+from app.modules.cases.history_models import AccountHistory, CustomerHistory
 from app.modules.cases.models import Account, Assignment, CaseRecord, Customer, LoanSnapshot
 from app.modules.identity.models import AppUser, Team, TeamMember
 from app.modules.identity.seed import fixture_id
@@ -69,6 +70,15 @@ def seed_cases(session: Session, now: datetime) -> bool:
         )
         session.flush()
         session.add(
+            CustomerHistory(
+                customer_id=customer_id,
+                valid_from_utc=now,
+                display_initial="S",
+                preferred_language="en",
+                change_run_id=run_id,
+            )
+        )
+        session.add(
             Account(
                 id=account_id,
                 customer_id=customer_id,
@@ -80,6 +90,18 @@ def seed_cases(session: Session, now: datetime) -> bool:
             )
         )
         session.flush()
+        session.add(
+            AccountHistory(
+                account_id=account_id,
+                valid_from_utc=now,
+                customer_id=customer_id,
+                team_id=fixture_id(f"team:{team}"),
+                product_code="RETAIL_LOAN",
+                currency="AED",
+                status="ACTIVE",
+                change_run_id=run_id,
+            )
+        )
         session.add(
             LoanSnapshot(
                 id=snapshot_id,

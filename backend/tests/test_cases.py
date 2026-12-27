@@ -1,5 +1,7 @@
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
+from decimal import Decimal
 from pathlib import Path
+from uuid import uuid4
 
 import pytest
 from alembic import command
@@ -13,7 +15,18 @@ from app.core import db
 from app.core.config import PROJECT_ROOT, Settings
 from app.main import create_app
 from app.modules.audit.models import AuditEvent
-from app.modules.cases.models import Assignment, CaseRecord
+from app.modules.cases.changes import ChangeConflict, ChangeContext
+from app.modules.cases.history import (
+    account_at,
+    account_change,
+    customer_at,
+    customer_change,
+    membership_at,
+    membership_change,
+)
+from app.modules.cases.history_models import CustomerHistory
+from app.modules.cases.lifecycle import VerifiedSnapshot, apply_verified_snapshot, snapshot_at
+from app.modules.cases.models import Assignment, CaseRecord, Customer
 from app.modules.cases.seed import seed_cases
 from app.modules.identity.models import TeamMember
 from app.modules.identity.seed import fixture_id, seed_identity
@@ -185,3 +198,276 @@ def test_status_filter_and_denial_audit(cases):
         )
         assert str(entry.trace_id) == denied.headers["x-trace-id"]
         assert entry.masked_after is None
+
+
+def context(instant):
+    return ChangeContext(instant, fixture_id("service:test"), uuid4(), fixture_id("run:test"))
+
+
+def test_effective_history_half_open_and_atomic(cases):
+    _, sessions = cases
+    start = NOW.replace(tzinfo=None)
+    after = start + timedelta(minutes=1)
+    customer_id = fixture_id("customer:smoke:0001")
+    account_id = fixture_id("account:smoke:0001")
+    team_a, team_b = fixture_id("team:TEAM-A"), fixture_id("team:TEAM-B")
+    user = fixture_id("user:collector-a")
+    with sessions.begin() as session:
+        assert customer_change(
+            session,
+            context(after),
+            customer_id,
+            1,
+            display_name="Synthetic updated",
+            preferred_language="ar",
+        )
+        assert account_change(
+            session,
+            context(after),
+            account_id,
+            1,
+            team_id=team_b,
+            product_code="RETAIL_LOAN",
+            status="ACTIVE",
+        )
+        assert membership_change(session, context(after), team_a, user, start, enabled=False)
+    with sessions() as session:
+        assert customer_at(session, customer_id, start - timedelta(microseconds=1)) is None
+        assert (
+            customer_at(session, customer_id, after - timedelta(microseconds=1)).preferred_language
+            == "en"
+        )
+        assert customer_at(session, customer_id, after).preferred_language == "ar"
+        assert account_at(session, account_id, start).team_id == team_a
+        assert account_at(session, account_id, after).team_id == team_b
+        assert membership_at(session, team_a, user, start).enabled
+        assert not membership_at(session, team_a, user, after).enabled
+        events = session.scalars(
+            select(AuditEvent).where(
+                AuditEvent.action.in_(
+                    ["CUSTOMER_CHANGED", "ACCOUNT_CHANGED", "TEAM_MEMBERSHIP_CHANGED"]
+                )
+            )
+        ).all()
+        assert len(events) == 3
+        assert all(event.masked_before and event.masked_after for event in events)
+        assert not any("Synthetic updated" in event.masked_after for event in events)
+    # Version conflict and non-increasing clock cannot leave an orphan update.
+    with pytest.raises(ChangeConflict), sessions.begin() as session:
+        customer_change(
+            session,
+            context(after),
+            customer_id,
+            2,
+            display_name="Synthetic invalid",
+            preferred_language="fr",
+        )
+    with pytest.raises(ChangeConflict), sessions.begin() as session:
+        account_change(
+            session,
+            context(after + timedelta(minutes=1)),
+            account_id,
+            1,
+            team_id=team_a,
+            product_code="RETAIL_LOAN",
+            status="ACTIVE",
+        )
+    with pytest.raises(ChangeConflict), sessions.begin() as session:
+        membership_change(
+            session, context(after + timedelta(minutes=1)), team_a, user, start, enabled=True
+        )
+    with sessions() as session:
+        assert session.get(Customer, customer_id).preferred_language == "ar"
+        assert session.get(Customer, customer_id).row_version == 2
+        assert account_at(session, account_id, after).team_id == team_b
+        assert not membership_at(session, team_a, user, after).enabled
+    # An outer publisher failure rolls history, current record and audit back together.
+    with pytest.raises(RuntimeError), sessions.begin() as session:
+        customer_change(
+            session,
+            context(after + timedelta(minutes=1)),
+            customer_id,
+            2,
+            display_name="Synthetic rollback",
+            preferred_language="fr",
+        )
+        raise RuntimeError("rollback test")
+    with sessions() as session:
+        assert (
+            customer_at(session, customer_id, after + timedelta(minutes=1)).preferred_language
+            == "ar"
+        )
+        assert session.get(Customer, customer_id).row_version == 2
+
+
+def test_current_scope_applies_to_history(cases):
+    client, sessions = cases
+    start = NOW.replace(tzinfo=None)
+    after = start + timedelta(minutes=1)
+    url = f"/api/v1/cases/{case_id(1)}/history"
+    collector = login(client, "collector-a")
+    result = client.get(url, params={"as_of": NOW.isoformat()}, headers=collector)
+    assert result.status_code == 200
+    assert result.json()["account"]["team"] == "TEAM-A"
+    assert result.json()["customer"]["preferred_language"] == "en"
+    assert result.json()["snapshot"]["dpd"] == 45
+    prior = client.get(
+        url, params={"as_of": (NOW - timedelta(days=1)).isoformat()}, headers=collector
+    ).json()
+    assert prior["account"] is None and prior["customer"] is None and prior["snapshot"] is None
+    assert (
+        client.get(url, params={"as_of": start.isoformat()}, headers=collector).status_code == 422
+    )
+    assert (
+        client.get(
+            url, params={"as_of": (NOW + timedelta(days=1)).isoformat()}, headers=collector
+        ).status_code
+        == 422
+    )
+    with sessions.begin() as session:
+        membership_change(
+            session,
+            context(after),
+            fixture_id("team:TEAM-A"),
+            fixture_id("user:collector-a"),
+            start,
+            enabled=False,
+        )
+    client.app.state.auth_service.clock = lambda: NOW + timedelta(minutes=1)
+    assert client.get(url, params={"as_of": NOW.isoformat()}, headers=collector).status_code == 404
+    auditor = login(client, "auditor")
+    assert client.get(url, params={"as_of": NOW.isoformat()}, headers=auditor).status_code == 200
+    admin = login(client, "platform-admin")
+    assert client.get(url, params={"as_of": NOW.isoformat()}, headers=admin).status_code == 403
+
+
+def fact(day, revision, overdue, dpd=0):
+    return VerifiedSnapshot(
+        account_id=fixture_id("account:smoke:0001"),
+        report_date=day,
+        source_revision=revision,
+        oldest_unpaid_due_date=day - timedelta(days=dpd) if Decimal(overdue) else None,
+        overdue_amount=Decimal(overdue),
+        outstanding_amount=Decimal("5000.00"),
+    )
+
+
+def test_snapshot_cure_reopen_and_replay(cases):
+    client, sessions = cases
+    start = NOW.replace(tzinfo=None)
+    day = start.date()
+    after = start + timedelta(minutes=1)
+    cure = fact(day, 3, "0.00")
+    old_case_id = fixture_id("case:smoke:0001")
+    account_id = cure.account_id
+    # Same-day arrears are review-needed, not cured.
+    with sessions.begin() as session:
+        assert apply_verified_snapshot(session, context(after), fact(day, 2, "50.00")) == "UPDATED"
+    with sessions.begin() as session:
+        assert (
+            apply_verified_snapshot(session, context(after + timedelta(minutes=1)), cure) == "CURED"
+        )
+    with sessions.begin() as session:
+        assert (
+            apply_verified_snapshot(session, context(after + timedelta(minutes=2)), cure)
+            == "DUPLICATE"
+        )
+    with sessions() as session:
+        old = session.get(CaseRecord, old_case_id)
+        assert old.status == "CURED" and old.closed_at == after + timedelta(minutes=1)
+        assert (
+            session.get(Assignment, fixture_id("assignment:smoke:0001")).ended_at == old.closed_at
+        )
+        assert snapshot_at(session, account_id, start).dpd == 45
+        assert snapshot_at(session, account_id, after).dpd == 0
+        assert snapshot_at(session, account_id, old.closed_at).overdue_amount == 0
+    client.app.state.auth_service.clock = lambda: NOW + timedelta(minutes=3)
+    collector = login(client, "collector-a")
+    assert client.get(f"/api/v1/cases/{old_case_id}", headers=collector).status_code == 404
+    supervisor = login(client, "supervisor-a")
+    assert client.get(f"/api/v1/cases/{old_case_id}", headers=supervisor).status_code == 200
+    # Historical revision never changes current state. Later delinquency opens another case.
+    with sessions.begin() as session:
+        assert (
+            apply_verified_snapshot(
+                session,
+                context(after + timedelta(minutes=3)),
+                fact(day - timedelta(days=1), 1, "200.00", 10),
+            )
+            == "HISTORICAL"
+        )
+        assert (
+            apply_verified_snapshot(
+                session, context(after + timedelta(minutes=4)), fact(day, 4, "200.00", 10)
+            )
+            == "OPENED"
+        )
+    with sessions() as session:
+        records = session.scalars(
+            select(CaseRecord).where(CaseRecord.account_id == account_id)
+        ).all()
+        assert len(records) == 2
+        assert {r.status for r in records} == {"OPEN", "CURED"}
+        assert next(r.id for r in records if r.status == "OPEN") != old_case_id
+        assert (
+            session.scalar(select(AuditEvent).where(AuditEvent.action == "CASE_CURED")).entity_id
+            == old_case_id
+        )
+        assert session.scalar(select(AuditEvent).where(AuditEvent.action == "ASSIGNMENT_ENDED"))
+        assert session.scalar(select(AuditEvent).where(AuditEvent.action == "CASE_OPENED"))
+    with pytest.raises(ChangeConflict), sessions.begin() as session:
+        apply_verified_snapshot(
+            session, context(after + timedelta(minutes=5)), fact(day, 4, "999.00", 10)
+        )
+
+
+def test_snapshot_rollback_and_invalid_inputs(cases):
+    _, sessions = cases
+    start = NOW.replace(tzinfo=None)
+    after = start + timedelta(minutes=1)
+    account_id = fixture_id("account:smoke:0001")
+    # The caller's transaction owns all changes, including audit and assignment.
+    with pytest.raises(RuntimeError), sessions.begin() as session:
+        apply_verified_snapshot(session, context(after), fact(start.date(), 2, "0.00"))
+        raise RuntimeError("rollback")
+    with sessions() as session:
+        assert session.get(CaseRecord, fixture_id("case:smoke:0001")).status == "OPEN"
+        assert session.get(Assignment, fixture_id("assignment:smoke:0001")).ended_at is None
+        assert snapshot_at(session, account_id, after).source_revision == 1
+        assert (
+            session.scalar(select(AuditEvent.id).where(AuditEvent.action == "CASE_CURED")) is None
+        )
+    with pytest.raises(ValueError), sessions.begin() as session:
+        apply_verified_snapshot(
+            session, context(after), fact(start.date() + timedelta(days=1), 2, "0.00")
+        )
+    with pytest.raises(ValueError), sessions.begin() as session:
+        apply_verified_snapshot(session, context(after), fact(start.date(), 2, "1.001", 1))
+
+
+def test_history_constraints_and_backdate(cases):
+    _, sessions = cases
+    start = NOW.replace(tzinfo=None)
+    customer_id = fixture_id("customer:smoke:0001")
+    with pytest.raises(IntegrityError), sessions.begin() as session:
+        session.add(
+            CustomerHistory(
+                customer_id=customer_id,
+                valid_from_utc=start + timedelta(minutes=1),
+                display_initial="S",
+                preferred_language="en",
+            )
+        )
+        session.flush()
+    with pytest.raises(ChangeConflict), sessions.begin() as session:
+        customer_change(
+            session,
+            context(start - timedelta(seconds=1)),
+            customer_id,
+            1,
+            display_name="Synthetic backdate",
+            preferred_language="ar",
+        )
+    with sessions() as session:
+        assert session.get(Customer, customer_id).row_version == 1
+        assert customer_at(session, customer_id, start).preferred_language == "en"

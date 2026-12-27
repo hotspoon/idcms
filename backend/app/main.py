@@ -35,7 +35,7 @@ def create_app(
         engine = build_engine(config)
         application.state.auth_service = AuthService(sessionmaker(engine), clock)
         required_revision = (
-            None if config.database_url == "sqlite+pysqlite:///:memory:" else "0003_cases"
+            None if config.database_url == "sqlite+pysqlite:///:memory:" else "0004_history"
         )
         application.state.readiness_check = (
             readiness_check

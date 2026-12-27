@@ -22,9 +22,13 @@ Health endpoints retain their P0 minimal status. Persistent readiness additional
 
 ## P1.3a case read contract
 
-GET /cases supports status OPEN/CURED, limit 1–100 and a scoped case UUID cursor, ordered by DPD descending and database UUID ascending until scoring is implemented in P3. Cursor anchors must remain visible and match the filter; refresh the queue after data/scope changes. GET /cases/{id} returns masked account/customer references, current team, case state, report date, DPD, decimal-string amounts, language and assignment presence. Current roles and memberships are loaded per request. Collectors only see OPEN cases assigned to them in their active teams; supervisors see current authorized teams including closed cases; auditors see masked global cases; other roles alone receive 403. Missing/invisible detail or cursor yields 404. Access events write safe identifiers and trace ID to audit. No mutation, timeline, contact, scores or as-of queries implemented yet.
+GET /cases supports status OPEN/CURED, limit 1–100 and a scoped case UUID cursor, ordered by DPD descending and database UUID ascending until scoring is implemented in P3. Cursor anchors must remain visible and match the filter; refresh the queue after data/scope changes. GET /cases/{id} returns masked account/customer references, current team, case state, report date, DPD, decimal-string amounts, language and assignment presence. Current roles and memberships are loaded per request. Collectors only see OPEN cases assigned to them in their active teams; supervisors see current authorized teams including closed cases; auditors see masked global cases; other roles alone receive 403. Missing/invisible detail or cursor yields 404. Access events write safe identifiers and trace ID to audit. No public mutation, timeline, contact or scores implemented yet. P1.3b adds the history read below.
 
-## 6.2 Endpoint catalog (health, auth and case list/detail implemented)
+## P1.3b history read contract
+
+GET /cases/{id}/history?as_of=<offset-aware ISO timestamp> returns account and customer effective snapshots and newest known loan snapshot for the account at that instant. Future or timezone-naive timestamps yield 422. Unknown effective history returns null fields (baseline does not invent earlier validity). The same current C/S/A permission and case object scope as detail applies: 403 disallowed role, 404 invisible object; historical authorization cannot expand scope. The response carries no raw customer name, and money remains decimal strings. The account history panel accepts UTC time. Writes remain trusted internal services until the P2 verified publisher and later admin workflows exist.
+
+## 6.2 Endpoint catalog (health, auth, case list/detail/history implemented)
 Permissions listed are minimum; enforce object/team/assignment scope on GET, POST, PATCH, sequence/history and job results. D = data operator, C = collector, S = team supervisor, M = rule maker, K = rule checker, O = approval officer, A = auditor, P = platform admin. Service identities only explicit machine-to-machine permissions. Auditors read masked history and scoped reporting, never mutate. Sessions/role changes independently authenticated.
 
 | Method/path | Actors | Behavior |
@@ -35,6 +39,7 @@ Permissions listed are minimum; enforce object/team/assignment scope on GET, POS
 | GET /me | Authenticated | roles, display identity and effective scope |
 | GET /cases | C,S,A | Cursor queue by score/DPD/id, safe filters |
 | GET /cases/{id} | C,S,A | Case, account/customer masked, score factors and current assignment |
+| GET /cases/{id}/history | C,S,A | Account/customer/snapshot as-of with current scope |
 | GET /cases/{id}/timeline | C,S,A | Contact/PTP/assignment history, sanitized |
 | POST /cases/{id}/contacts | C,S | Immutable note/contact event |
 | GET /collectors | S,P | Own team eligible collectors; admin identity-only view |

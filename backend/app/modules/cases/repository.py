@@ -5,8 +5,16 @@ from zoneinfo import ZoneInfo
 from sqlalchemy import and_, case, exists, or_, select
 from sqlalchemy.orm import Session
 
+from app.modules.cases.history import account_at, customer_at
+from app.modules.cases.lifecycle import snapshot_at
 from app.modules.cases.models import Account, Assignment, CaseRecord, Customer, LoanSnapshot
-from app.modules.cases.schemas import CaseSummary
+from app.modules.cases.schemas import (
+    CaseHistory,
+    CaseSummary,
+    HistoricalAccount,
+    HistoricalCustomer,
+    HistoricalSnapshot,
+)
 from app.modules.identity.models import RoleCode, Team
 from app.modules.identity.schemas import Actor
 
@@ -109,3 +117,47 @@ class CaseRepository:
         ).all()
         items = [summarize(row) for row in rows[:limit]]
         return items, items[-1].id if len(rows) > limit else None
+
+    def history(self, case_id: UUID, instant: datetime) -> CaseHistory | None:
+        # Authorize the case with PRESENT scope, never the historical team or assignment.
+        row = self.session.execute(self.query.where(CaseRecord.id == case_id)).one_or_none()
+        if row is None:
+            return None
+        account_id = row[1].id
+        account = account_at(self.session, account_id, instant)
+        customer = customer_at(self.session, account.customer_id, instant) if account else None
+        team = self.session.get(Team, account.team_id) if account else None
+        snapshot = snapshot_at(self.session, account_id, instant)
+        return CaseHistory(
+            case_id=case_id,
+            as_of=instant.replace(tzinfo=UTC),
+            account=HistoricalAccount(
+                valid_from=account.valid_from_utc.replace(tzinfo=UTC),
+                valid_to=account.valid_to_utc.replace(tzinfo=UTC) if account.valid_to_utc else None,
+                team=team.code,
+                status=account.status,
+                product_code=account.product_code,
+                currency=account.currency,
+            )
+            if account and team
+            else None,
+            customer=HistoricalCustomer(
+                valid_from=customer.valid_from_utc.replace(tzinfo=UTC),
+                valid_to=customer.valid_to_utc.replace(tzinfo=UTC)
+                if customer.valid_to_utc
+                else None,
+                preferred_language=customer.preferred_language,
+            )
+            if customer
+            else None,
+            snapshot=HistoricalSnapshot(
+                report_date=snapshot.report_date,
+                source_revision=snapshot.source_revision,
+                received_at=snapshot.received_at.replace(tzinfo=UTC),
+                dpd=snapshot.dpd,
+                overdue_amount=snapshot.overdue_amount,
+                outstanding_amount=snapshot.outstanding_amount,
+            )
+            if snapshot
+            else None,
+        )

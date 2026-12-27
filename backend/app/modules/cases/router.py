@@ -2,9 +2,10 @@ from typing import Annotated, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, HTTPException, Query, Request, Response
+from pydantic import AwareDatetime
 
 from app.core.errors import problem_response
-from app.modules.cases.schemas import CasePage, CaseSummary
+from app.modules.cases.schemas import CaseHistory, CasePage, CaseSummary
 from app.modules.cases.service import CaseAccessError, read_cases
 from app.modules.identity.router import Credentials, access_token, service, unauthorized
 
@@ -49,3 +50,14 @@ def list_cases(
 @router.get("/{case_id}", response_model=CaseSummary)
 def get_case(case_id: UUID, request: Request, response: Response, credentials: Credentials):
     return load(request, response, credentials, case_id=case_id)
+
+
+@router.get("/{case_id}/history", response_model=CaseHistory)
+def case_history(
+    case_id: UUID,
+    as_of: AwareDatetime,
+    request: Request,
+    response: Response,
+    credentials: Credentials,
+):
+    return load(request, response, credentials, case_id=case_id, as_of=as_of)
