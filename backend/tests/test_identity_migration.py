@@ -1,0 +1,200 @@
+from argparse import Namespace
+from collections.abc import Iterator
+from datetime import datetime
+from io import StringIO
+from pathlib import Path
+from uuid import UUID
+
+import pytest
+from alembic import command
+from alembic.config import Config
+from sqlalchemy import Connection, Table, inspect, select, text
+from sqlalchemy.exc import IntegrityError, OperationalError
+
+from app.core import db
+from app.core.config import PROJECT_ROOT, Settings
+from app.modules.identity.models import AppUser, Role, RoleCode, Team, TeamMember, UserRole
+
+NOW = datetime(2027, 1, 4, 8, 0)
+USER = UUID(int=1)
+ROLE = UUID(int=2)
+TEAM = UUID(int=3)
+UNKNOWN = UUID(int=999)
+FILE_URL = "sqlite+pysqlite:///data/idcms.sqlite"
+
+
+def config(connection: Connection | None = None) -> Config:
+    result = Config(str(PROJECT_ROOT / "backend/alembic.ini"))
+    if connection is not None:
+        result.attributes["connection"] = connection
+    return result
+
+
+@pytest.fixture
+def migrated() -> Iterator[Connection]:
+    engine = db.build_engine(Settings(_env_file=None, database_url="sqlite+pysqlite:///:memory:"))
+    try:
+        with engine.begin() as connection:
+            command.upgrade(config(connection), "head")
+            yield connection
+    finally:
+        engine.dispose()
+
+
+def user_values() -> dict[str, object]:
+    return {
+        "id": USER,
+        "username": "collector-demo",
+        "external_subject": "fixture:collector-demo",
+        "created_at": NOW,
+        "updated_at": NOW,
+    }
+
+
+def seed(connection: Connection) -> None:
+    connection.execute(AppUser.__table__.insert(), user_values())
+    connection.execute(Role.__table__.insert(), {"id": ROLE, "code": RoleCode.COLLECTOR})
+    connection.execute(
+        Team.__table__.insert(),
+        {"id": TEAM, "code": "TEAM-A", "created_at": NOW, "updated_at": NOW},
+    )
+    connection.execute(UserRole.__table__.insert(), {"user_id": USER, "role_id": ROLE})
+    connection.execute(TeamMember.__table__.insert(), {"team_id": TEAM, "user_id": USER})
+
+
+def test_upgrade_idempotent_and_models_match(migrated: Connection) -> None:
+    command.upgrade(config(migrated), "head")
+    command.check(config(migrated))
+    assert set(inspect(migrated).get_table_names()) == {
+        "alembic_version",
+        "app_user",
+        "role",
+        "team",
+        "team_member",
+        "user_role",
+    }
+    assert migrated.execute(text("SELECT version_num FROM alembic_version")).scalar_one() == (
+        "0001_identity"
+    )
+
+
+def test_identity_defaults_and_persisted_links(migrated: Connection) -> None:
+    seed(migrated)
+    row = migrated.execute(select(AppUser.__table__)).mappings().one()
+    assert row["id"] == USER
+    assert row["enabled"] is True
+    assert row["capacity"] == 0
+    assert row["row_version"] == 1
+    assert row["password_hash"] is None
+    assert migrated.execute(select(TeamMember.__table__.c.enabled)).scalar_one() is True
+
+
+@pytest.mark.parametrize(
+    ("table", "values"),
+    [
+        (
+            AppUser.__table__,
+            {**user_values(), "id": UUID(int=4), "external_subject": "fixture:different"},
+        ),
+        (
+            AppUser.__table__,
+            {**user_values(), "id": UUID(int=4), "username": "different"},
+        ),
+        (
+            AppUser.__table__,
+            {
+                **user_values(),
+                "id": UUID(int=4),
+                "username": "different",
+                "external_subject": "fixture:different",
+                "capacity": -1,
+            },
+        ),
+        (
+            AppUser.__table__,
+            {
+                **user_values(),
+                "id": UUID(int=4),
+                "username": "different",
+                "external_subject": "fixture:different",
+                "row_version": 0,
+            },
+        ),
+        (Role.__table__, {"id": UUID(int=4), "code": "UNKNOWN"}),
+        (Role.__table__, {"id": UUID(int=4), "code": RoleCode.COLLECTOR}),
+        (UserRole.__table__, {"user_id": USER, "role_id": ROLE}),
+        (UserRole.__table__, {"user_id": UNKNOWN, "role_id": ROLE}),
+        (UserRole.__table__, {"user_id": USER, "role_id": UNKNOWN}),
+        (TeamMember.__table__, {"team_id": TEAM, "user_id": USER}),
+        (TeamMember.__table__, {"team_id": UNKNOWN, "user_id": USER}),
+        (TeamMember.__table__, {"team_id": TEAM, "user_id": UNKNOWN}),
+    ],
+)
+def test_invalid_and_duplicate_identity_rows(
+    migrated: Connection, table: Table, values: dict[str, object]
+) -> None:
+    seed(migrated)
+    with pytest.raises(IntegrityError), migrated.begin_nested():
+        migrated.execute(table.insert(), values)
+
+
+def test_all_blueprint_role_codes_accepted(migrated: Connection) -> None:
+    migrated.execute(
+        Role.__table__.insert(),
+        [{"id": UUID(int=i + 10), "code": role} for i, role in enumerate(RoleCode)],
+    )
+    assert set(migrated.execute(select(Role.__table__.c.code)).scalars()) == set(RoleCode)
+
+
+def test_persistent_file_requires_explicit_creation(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    path = tmp_path.resolve()
+    monkeypatch.setattr(db, "PROJECT_ROOT", path)
+    settings = Settings(_env_file=None, database_url=FILE_URL)
+    engine = db.build_engine(settings)
+    try:
+        with pytest.raises(OperationalError):
+            db.check_database(engine)
+        assert not (path / "data").exists()
+    finally:
+        engine.dispose()
+    # Exercise the CLI's real online env path, not just an injected connection.
+    monkeypatch.setenv("DATABASE_URL", FILE_URL)
+    migration_config = config()
+    migration_config.cmd_opts = Namespace(x=["create=true"])
+    command.upgrade(migration_config, "head")
+    command.check(config())
+    runtime_seed = db.build_engine(settings)
+    try:
+        with runtime_seed.begin() as connection:
+            seed(connection)
+    finally:
+        runtime_seed.dispose()
+    runtime = db.build_engine(settings)
+    try:
+        with runtime.connect() as connection:
+            assert connection.execute(select(AppUser.__table__.c.id)).scalar_one() == USER
+            assert connection.execute(text("PRAGMA foreign_keys")).scalar_one() == 1
+    finally:
+        runtime.dispose()
+
+
+def test_sql_server_preview_is_not_integration() -> None:
+    output = StringIO()
+    cfg = config()
+    cfg.output_buffer = output
+    cfg.cmd_opts = Namespace(x=["dialect=mssql"])
+    command.upgrade(cfg, "head", sql=True)
+    ddl = output.getvalue().upper()
+    assert "UNIQUEIDENTIFIER" in ddl
+    assert "DATETIME2(6)" in ddl
+    assert "NVARCHAR(128)" in ddl
+    assert "CK_APP_USER_CAPACITY" in ddl
+    assert "CREATE TABLE APP_USER" in ddl
+
+
+def test_downgrade_refused(migrated: Connection) -> None:
+    with pytest.raises(RuntimeError, match="Forward-only"):
+        command.downgrade(config(migrated), "base")
+    assert "app_user" in inspect(migrated).get_table_names()

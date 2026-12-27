@@ -1,6 +1,6 @@
 # 04 — Database design (logical model and implementation contract)
 
-Canonical storage: Microsoft SQL Server / tested Azure SQL subset. This is a data design, not generated DDL. AI must create migrations in dependency order and prove them on real SQL Server. Names below are the baseline; make schema changes via documented migrations and update this specification, tests and contracts.
+Canonical storage: Microsoft SQL Server / tested Azure SQL subset. This is the data design; the P1.1 identity subset now has a revisioned migration. AI must create migrations in dependency order and prove them on real SQL Server. Names below are the baseline; make schema changes via documented migrations and update this specification, tests and contracts.
 
 ## 4.1 ERD: operational data
 ```mermaid
@@ -105,6 +105,12 @@ Conventions: internal PK id UUID/uniqueidentifier, FK same type, created_at/upda
 | audit_event | id, occurred_at, actor_type/id, action, entity_type/id, outcome, trace_id, run_id nullable, masked_before/after JSON, reason, schema_version, hash metadata if enabled; append-only, no cascade deletes |
 | outbox_event | id, event_type, dedup_key unique, entity_ref, safe_payload_json, created_at, next_attempt_at, status, attempt_count, delivered_at nullable, row_version |
 | delivery_attempt | outbox_id, attempt_no, attempted_at, result_code, safe_error, unique(outbox_id,attempt_no); immutable |
+
+## P1.1 implemented identity subset
+
+Alembic revision `0001_identity` creates app_user, role, user_role, team and team_member with UUIDs, bounded Unicode fields, UTC timestamp representation, unique identities, composite membership keys, foreign keys without cascade, capacity/version checks, and a user lookup index on team_member. Model metadata and migration are tested together in disposable SQLite. SQL Server DDL preview uses UNIQUEIDENTIFIER, NVARCHAR and DATETIME2(6); no real SQL Server execution yet. SQLite's text collation, type enforcement and concurrency are not canonical.
+
+The revision is forward-only to avoid destructive downgrade; use an approved recovery snapshot if needed. No role assignment mutation or login/seed endpoint exists in this slice. Identity history, audited mutations, and team membership effective periods are deferred to their P1 policy review/implementation slice.
 
 ## 4.4 History and invariants
 - Valid intervals are half-open [start,end), end null means open. Close old and append new using transaction/lock; filtered unique open row where possible. Rule dates use DATE, customer history and assignment intervals use UTC timestamps.

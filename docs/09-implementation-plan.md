@@ -68,6 +68,12 @@ Gate: clean checkout documented install (or commands proven in actual env); app 
  
 ### P1 — Identity, SQL schema and cases (week 1–2)
 Requirements F01,F02,F13(part),F14(part),N02,N03. Implement roles/scope, seeded users/teams, auth/session, protected case list and detail; Alembic first migrations, customer/account/loan/case models, history and append-only audit abstraction. Build x86-64 CI SQL Server service and run migrations, seed and auth tests. Basic UI login, work queue.
+P1 incremental slices:
+- P1.1 — identity schema, explicit offline store, revisioned migration and constraint tests.
+- P1.2 — local seeded identity, secure session lifecycle and login/me UI; decide the session approach per 07 before implementation.
+- P1.3 — customer/account/team effective history and collection-case scope/read UI, audit abstraction; resolve policy checkpoints before affected behavior.
+- P1.4 — real SQL Server x86-64 integration, migration and authorization evidence; close P1 gate only after required checks.
+
 Gate: real SQL Server migration and rollback or documented forward-only check; cross-scope/expired/index constraints tests; SQLite functional tests separately. Cloud config optional and not mandatory. No P1 completion if real MSSQL integration unavailable; record blocked gate and continue unrelated offline development with explicit status.
  
 ### P2 — Data engineering (week 2–3)

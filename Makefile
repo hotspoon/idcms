@@ -1,4 +1,4 @@
-.PHONY: setup dev dev-api dev-web test lint typecheck build openapi
+.PHONY: setup dev dev-api dev-web test lint typecheck build openapi migrate migration-sql
 PROFILE ?= offline
 
 setup:
@@ -34,3 +34,11 @@ build:
 
 openapi:
 	cd backend && uv run --locked --no-sync python -c 'import json; from app.main import app; print(json.dumps(app.openapi(), indent=2))' > ../contracts/openapi.json.tmp && mv ../contracts/openapi.json.tmp ../contracts/openapi.json
+
+# Explicit local creation/upgrade only; app startup never creates a schema.
+migrate:
+	@test "$(PROFILE)" = offline || (echo "P1.1 supports offline migrations only"; exit 1)
+	cd backend && DATABASE_URL=sqlite+pysqlite:///data/idcms.sqlite uv run --locked --no-sync alembic -x create=true upgrade head
+
+migration-sql:
+	cd backend && uv run --locked --no-sync alembic -x dialect=mssql upgrade head --sql

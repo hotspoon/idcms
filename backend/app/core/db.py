@@ -1,14 +1,38 @@
-from sqlalchemy import Engine, create_engine, text
+from sqlite3 import Connection as SQLiteConnection
+
+from sqlalchemy import URL, Engine, create_engine, event, text
 from sqlalchemy.pool import NullPool
 
-from app.core.config import Settings
+from app.core.config import PROJECT_ROOT, Settings
 
 
-def build_engine(settings: Settings) -> Engine:
-    return create_engine(
-        settings.database_url,
-        poolclass=NullPool,
-    )
+def build_engine(settings: Settings, *, allow_create: bool = False) -> Engine:
+    """Open the chosen offline store; only an explicit migration may create a file."""
+    if settings.database_url == "sqlite+pysqlite:///:memory:":
+        url = URL.create("sqlite+pysqlite", database=":memory:")
+    else:
+        path = PROJECT_ROOT / "data" / "idcms.sqlite"
+        if path.resolve() != path:
+            raise ValueError("Offline database path must not contain symlinks")
+        if allow_create:
+            path.parent.mkdir(exist_ok=True)
+        url = URL.create(
+            "sqlite+pysqlite",
+            database=path.as_uri(),
+            query={"mode": "rwc" if allow_create else "rw", "uri": "true"},
+        )
+
+    engine = create_engine(url, poolclass=NullPool)
+
+    @event.listens_for(engine, "connect")
+    def enable_foreign_keys(connection: SQLiteConnection, _record: object) -> None:
+        cursor = connection.cursor()
+        try:
+            cursor.execute("PRAGMA foreign_keys=ON")
+        finally:
+            cursor.close()
+
+    return engine
 
 
 def check_database(engine: Engine) -> bool:
