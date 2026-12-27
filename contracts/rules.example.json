@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "ruleset_code": "COLLECTION_POLICY",
+  "version_no": 1,
+  "effective_from_date": "2027-01-01",
+  "buckets": [
+    {"code": "CURRENT", "min_dpd": 0, "max_dpd": 0, "base_score": 0, "strategy": "NONE"},
+    {"code": "EARLY", "min_dpd": 1, "max_dpd": 30, "base_score": 10, "strategy": "SOFT"},
+    {"code": "MID", "min_dpd": 31, "max_dpd": 60, "base_score": 30, "strategy": "CONTACT"},
+    {"code": "LATE", "min_dpd": 61, "max_dpd": 90, "base_score": 50, "strategy": "SPECIALIST"},
+    {"code": "SEVERE", "min_dpd": 91, "max_dpd": null, "base_score": 70, "strategy": "REVIEW"}
+  ],
+  "priority": {
+    "score_cap": 100,
+    "balance_bonus_tiers": [
+      {"min_overdue_aed": "5000.00", "bonus": 15},
+      {"min_overdue_aed": "20000.00", "bonus": 25}
+    ],
+    "broken_ptp_lookback_days": 30,
+    "broken_ptp_bonus": 15
+  },
+  "strategies": [
+    {"code": "NONE", "required_skills": [], "task_due_days": null},
+    {"code": "SOFT", "required_skills": ["BASIC"], "task_due_days": 1},
+    {"code": "CONTACT", "required_skills": ["BASIC"], "task_due_days": 2},
+    {"code": "SPECIALIST", "required_skills": ["LATE"], "task_due_days": 3},
+    {"code": "REVIEW", "required_skills": ["LATE", "ESCALATION"], "task_due_days": 1}
+  ],
+  "allocation": {
+    "continuity_first": true,
+    "default_language": "en",
+    "allow_language_fallback": false,
+    "rank": ["workload_ratio_asc", "collector_uuid_asc"]
+  }
+}

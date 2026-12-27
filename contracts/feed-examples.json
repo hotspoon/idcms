@@ -1,0 +1,31 @@
+{
+  "notice": "Fictional rows; manifest is a template, not a ready hashed file.",
+  "schema_version": 1,
+  "icbs_customer": [
+    {"external_customer_id": "DEMO-C-001", "source_revision": 1, "display_name": "Demo Customer 001", "preferred_language": "en", "updated_at_utc": "2027-01-03T18:00:00Z"}
+  ],
+  "afs_accounts": [
+    {"external_account_id": "DEMO-A-001", "external_customer_id": "DEMO-C-001", "source_revision": 1, "team_code": "DEMO-T1", "product_code": "RETAIL_LOAN", "currency": "AED"}
+  ],
+  "icbs_ilrep": [
+    {"external_account_id": "DEMO-A-001", "report_date": "2027-01-04", "source_revision": 1, "oldest_unpaid_due_date": "2026-11-20", "overdue_amount_aed": "6000.00", "outstanding_amount_aed": "12000.00", "currency": "AED", "updated_at_utc": "2027-01-04T20:00:00Z"}
+  ],
+  "payment_postings": [
+    {"external_payment_id": "DEMO-P-001", "external_account_id": "DEMO-A-001", "event_type": "POST", "effective_at_utc": "2027-01-04T10:00:00Z", "amount_signed_aed": "400.00", "currency": "AED", "reverses_external_payment_id": null},
+    {"external_payment_id": "DEMO-P-002", "external_account_id": "DEMO-A-001", "event_type": "POST", "effective_at_utc": "2027-01-04T17:00:00Z", "amount_signed_aed": "600.00", "currency": "AED", "reverses_external_payment_id": null},
+    {"external_payment_id": "DEMO-P-003", "external_account_id": "DEMO-A-001", "event_type": "REVERSAL", "effective_at_utc": "2027-01-05T09:00:00Z", "amount_signed_aed": "-100.00", "currency": "AED", "reverses_external_payment_id": "DEMO-P-002"}
+  ],
+  "manifest_template": {
+    "schema_version": 1,
+    "feed_code": "PAYMENT_POSTINGS",
+    "business_date": "2027-01-05",
+    "source_system": "DEMO_PAYMENTS",
+    "sequence_no": 2,
+    "file_name": "payment_postings_2027-01-05.csv",
+    "content_sha256": "<generate-from-actual-file-bytes>",
+    "expected_row_count": 1,
+    "expected_signed_amount_aed": "-100.00",
+    "complete_through_utc": "2027-01-05T20:00:00Z",
+    "produced_at_utc": "2027-01-05T20:05:00Z"
+  }
+}
