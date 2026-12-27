@@ -3,14 +3,14 @@
 Last updated: 2026-12-27
 Current phase: P1 — Identity, SQL schema and cases
 Status: IN_PROGRESS
-Next slice: P1.4 — actual SQL Server integration and P1 acceptance gate
+Next slice: P1.4 — integration workflow prepared; actual GitHub Actions execution and evidence pending
 
 ## Phase progress
 
 | Phase | Status | Next evidence |
 |---|---|---|
 | P0 | PASSED | Local locks, 15 backend + 2 frontend tests, lint/typecheck/build and user-confirmed browser health |
-| P1 | IN_PROGRESS | P1.1–P1.3 local implementation and automated checks passed; real SQL Server gate pending |
+| P1 | IN_PROGRESS | P1.1–P1.3 local implementation and checks passed; P1.4 CI gate prepared, actual SQL Server NOT_RUN |
 | P2 | NOT_STARTED | Pipeline/reconciliation and actual Oracle view/grant tests |
 | P3 | NOT_STARTED | Rule approval and allocation concurrency tests |
 | P4 | NOT_STARTED | PTP/reversal and approval workflow tests |
@@ -44,13 +44,13 @@ All requirement IDs are defined in docs/01-requirements.md. P0 and P1.1–P1.3 e
 | F19 | NOT_STARTED | — |
 | F20 | NOT_STARTED | — |
 | N01 | IN_PROGRESS | Native ARM64 lock/install consistency, ASGI/SQLite and user-confirmed UI health |
-| N02 | NOT_STARTED | — |
+| N02 | IN_PROGRESS | x86-64 SQL Server Developer manual CI gate configured; actual run NOT_RUN |
 | N03 | IN_PROGRESS | Offline FK/unique/check constraint tests; canonical transactional proof pending |
 | N04 | IN_PROGRESS | Local auth deny tests, CSRF and redaction tests; broader security gate pending |
 | N05 | NOT_STARTED | — |
 | N06 | IN_PROGRESS | Minimal readiness/failure signal and UI check; structured logging/jobs later |
 | N07 | IN_PROGRESS | README setup commands, placeholder settings; recovery later |
-| N08 | IN_PROGRESS | Unit CI configuration written; local lint/test/build pass; remote CI NOT_RUN |
+| N08 | IN_PROGRESS | Unit and separate manual SQL Server CI configured; local lint/test/build pass; remote CI NOT_RUN |
 | N09 | NOT_STARTED | — |
 | N10 | IN_PROGRESS | Versioned health/auth/me/case/history routes and updated OpenAPI; feed/rule contracts later |
 
@@ -62,11 +62,19 @@ P0 local gate passed; see [P0 evidence](docs/evidence/p0-local.md).
 - [x] P1.3 — customer/account/team history, scoped cases and audit abstraction; local automated gate passed.
   - [x] P1.3a — case schema, synthetic seed, scoped read API and queue UI; automated local checks passed and browser case visibility user-confirmed.
   - [x] P1.3b — effective history, verified-snapshot lifecycle transitions, read UI/API and audit of changes; automated checks passed. New history UI browser NOT_RUN (user requested agent-run tests).
-- [ ] P1.4 — genuine x86-64 SQL Server integration and P1 gate.
+- [ ] P1.4 — genuine x86-64 SQL Server integration and P1 gate. Workflow and integration test implemented; real CI execution required.
 
 Scope: P1.3 F01, F02, F13, F14, N03, N04, N10 (partial). Synthetic case reads and trusted internal verified-snapshot/history change services; no public mutations or live ingestion, money movement or banking integration. Revision 0004_history required for persistent readiness. ADR 013 remains the session design; ADR 014 governs case/history behavior.
 
-## Changed files (P1.3b)
+## Changed files (P1.4)
+
+- `.github/workflows/mssql.yml`: manually triggered Ubuntu x86-64 SQL Server Developer container, ODBC 18, ephemeral masked password, loopback port, bounded runtime, cleanup and recorded image ID.
+- `backend/requirements-mssql-ci.txt`: exact CPython 3.13 Linux x86-64 pyodbc wheel hash, installed with uv only in integration runner; existing offline uv.lock unchanged (PyPI inaccessible in sandbox).
+- `backend/tests/integration/test_mssql.py`: real SQL Server gate covering migrations, legacy baseline, seeded auth/scope, pagination, expiry, filtered unique indexes, composite FK, decimal, optimistic history concurrency, cure/rollback/replay and forward-only downgrade.
+- `backend/app/main.py`: explicit test-mode injected engine, actual readiness revision; normal app remains offline only.
+- Makefile and relevant docs/evidence.
+
+## Prior changed files (P1.3b)
 
 - Backend: history models/services, trusted change context/audit, snapshot/lifecycle service, case history route and schemas, seed baselines, migration 0004_history and regression tests; readiness now expects 0004.
 - Frontend: Account history as-of control and API client, tests and styles.
@@ -92,7 +100,7 @@ See [P1.3b evidence](docs/evidence/p1-history-lifecycle.md), [P1.3a evidence](do
 
 | Check | Result |
 |---|---|
-| Backend regression | PASS — 56 tests, 1 pre-existing deprecation warning |
+| Backend regression | PASS — 58 tests, 1 SQL Server gate explicitly skipped, 1 pre-existing deprecation warning |
 | Alembic upgrade/metadata, readiness, preview | PASS — disposable SQLite + preview; SQL Server actual NOT_RUN |
 | Argon2id auth/refresh/expiry, CSRF, revocation, scope and audit correlation | PASS |
 | Ruff lint and format | PASS — installed locked environment; uv cache blocked in agent sandbox, direct .venv tools used |
@@ -103,8 +111,10 @@ See [P1.3b evidence](docs/evidence/p1-history-lifecycle.md), [P1.3a evidence](do
 | Prior P1.3a commit/push | PASS — verified local HEAD and origin/main at c2170a5 before P1.3b edits |
 | P1.3b history, lifecycle, rollback, replay and migration baseline | PASS — disposable SQLite and ASGI; real SQL Server NOT_RUN |
 | P1.3b history browser | NOT_RUN — frontend client regression and production build passed |
-| P1.3b Git stage/commit/push | BLOCKED — git add exit 128 (.git/index.lock Operation not permitted); commit/push NOT_RUN |
-| SQL Server/migrations/authorization and CI | NOT_RUN |
+| Prior P1.3b Git commit/push | PASS — verified local HEAD/origin/main at a1e449f before P1.4 |
+| P1.4 workflow YAML and shell syntax | PASS — local static validation |
+| P1.4 Git stage/commit/push | BLOCKED — git add exit 128; .git/index.lock Operation not permitted; commit/push NOT_RUN |
+| SQL Server/migrations/authorization and CI | NOT_RUN — ARM64 host, no x86 SQL Server and no CI access in sandbox |
 | Final P1 integration acceptance | NOT_RUN — P1.4 |
 
 ## Open risks and limitations
@@ -116,7 +126,6 @@ See [P1.3b evidence](docs/evidence/p1-history-lifecycle.md), [P1.3a evidence](do
 
 ## Next step
 
-P1.3 local implementation and automated gate passed on 2026-12-27. P1.3a browser case visibility had been confirmed by user. P1.3b new history UI was not independently exercised in a browser; client/API and build tests passed. No migration or seed was run on the user's active file.
+P1.4 integration code is prepared; the full P1 gate remains IN_PROGRESS until a genuine SQL Server CI run passes. Push changes, open GitHub Actions > SQL Server P1 integration > Run workflow (branch main). Confirm available included runner minutes before starting; no automatic cloud resource or local container started. Record the exact commit, workflow URL, SQL Server version/image ID and results. Do not substitute DDL preview or SQLite for this evidence.
 
-- Before launching the updated persistent offline app, stop the API and run `make migrate PROFILE=offline` once (0004 baseline, existing cases and credentials retained).
-- P1.4: genuine x86-64 SQL Server migration, constraints, concurrency and auth checks, CI integration, final phase gate. P1 remains IN_PROGRESS until those gates pass.
+The default app stays offline; no hybrid/Azure connection, no real bank data, no changes to the user's active database. SA is scoped to the disposable CI fixture only; production-style DB roles/grants and stored procedure/tuning evidence remain P5. No P2 before the gate report and explicit user approval.

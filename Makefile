@@ -53,3 +53,8 @@ seed-identity:
 seed-cases:
 	@test "$(PROFILE)" = offline || (echo "Only offline synthetic seeding is supported"; exit 1)
 	cd backend && DATABASE_URL=sqlite+pysqlite:///data/idcms.sqlite uv run --locked --no-sync python -m app.modules.cases.seed
+
+.PHONY: integration-mssql
+integration-mssql:
+	@test "$$IDCMS_MSSQL_CI" = 1 || (echo "Explicit IDCMS_MSSQL_CI=1 required on isolated Linux x86-64 runner"; exit 1)
+	cd backend && uv run --locked --no-sync pytest -q -s tests/integration/test_mssql.py

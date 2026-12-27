@@ -8,6 +8,7 @@ from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
+from sqlalchemy import Engine
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import sessionmaker
 from starlette.exceptions import HTTPException as StarletteHTTPException
@@ -28,14 +29,20 @@ def create_app(
     settings: Settings | None = None,
     readiness_check: Callable[[], bool] | None = None,
     clock: Callable[[], datetime] = utc_now,
+    *,
+    test_engine: Engine | None = None,
 ) -> FastAPI:
     @asynccontextmanager
     async def lifespan(application: FastAPI) -> AsyncIterator[None]:
         config = settings if settings is not None else Settings()
-        engine = build_engine(config)
+        if test_engine is not None and config.app_env != "test":
+            raise ValueError("Engine injection is restricted to explicit test mode")
+        engine = test_engine if test_engine is not None else build_engine(config)
         application.state.auth_service = AuthService(sessionmaker(engine), clock)
         required_revision = (
-            None if config.database_url == "sqlite+pysqlite:///:memory:" else "0004_history"
+            None
+            if test_engine is None and config.database_url == "sqlite+pysqlite:///:memory:"
+            else "0004_history"
         )
         application.state.readiness_check = (
             readiness_check
@@ -45,7 +52,8 @@ def create_app(
         try:
             yield
         finally:
-            engine.dispose()
+            if test_engine is None:
+                engine.dispose()
 
     application = FastAPI(
         title="IDCMS API",

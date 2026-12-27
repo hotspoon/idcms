@@ -23,7 +23,7 @@ A single, original, synthetic banking collections system designed around the Sen
 | P5 | Scheduler, security, audit and KPI analytics |
 | P6 | Integration evidence, benchmarks and portfolio demo |
 
-Current implementation status: see [PROJECT_STATUS.md](PROJECT_STATUS.md). Detailed tasks and gates: [implementation plan](docs/09-implementation-plan.md). P0 local acceptance gate has passed; P1 is in progress. P1.1 identity schema, P1.2 local authentication and P1.3a scoped case reads are locally tested; P1.3a browser case visibility was user-confirmed on 2026-12-27. P1.3b effective history and verified-snapshot lifecycle services are implemented and locally tested; the final P1.4 SQL Server gate remains pending. See the actual [P0 evidence](docs/evidence/p0-local.md).
+Current implementation status: see [PROJECT_STATUS.md](PROJECT_STATUS.md). Detailed tasks and gates: [implementation plan](docs/09-implementation-plan.md). P0 local acceptance gate has passed; P1 is in progress. P1.1 identity schema, P1.2 local authentication and P1.3a scoped case reads are locally tested; P1.3a browser case visibility was user-confirmed on 2026-12-27. P1.3b effective history and verified-snapshot lifecycle services are implemented and locally tested; the final P1.4 SQL Server integration workflow is prepared but real execution remains pending. See the actual [P0 evidence](docs/evidence/p0-local.md).
 
 ## Run the P0 foundation locally
 
@@ -108,6 +108,12 @@ DATABASE_URL=sqlite+pysqlite:///data/idcms.sqlite make dev PROFILE=offline
 ```
 
 Revision 0004_history adds effective-dated customer, account and team membership history. Existing records receive a baseline at migration time; earlier unknown history stays unknown. No reseed or credential changes needed. In Collection cases, open a case and use **Account history** with a UTC timestamp to see the recorded account/customer context and published snapshot as-of that time. Earlier unknown periods are shown as unavailable. Current permissions always govern history. P1.3 doesn't expose edits or unverified snapshot submission. The internal lifecycle service is exercised with verified synthetic facts in automated tests: append, duplicate, older revision, cure and end assignment, then new case on renewed delinquency. P2 will call the service only after actual validated publication. See [P1.3b evidence](docs/evidence/p1-history-lifecycle.md).
+
+## P1.4 — SQL Server integration (GitHub Actions)
+
+The real DB gate is separate from offline development and doesn't require Docker on a Mac M1. After committing/pushing, open [SQL Server P1 integration](https://github.com/hotspoon/idcms/actions/workflows/mssql.yml) on GitHub, choose **Run workflow**, select main and start only if included runner minutes are available. It is manual, 20 minutes maximum, Ubuntu x86-64 and an isolated SQL Server 2022 Developer container. No repository secrets, Azure account or existing database required; a random test password is generated per run. The driver is installed only in CI. The workflow prints the actual DB version and image ID.
+
+The gate executes migrations 0001–0004, preservation of existing membership baseline, idempotent upgrade, auth/expiry/case scope, decimal/FK/index constraints, history and separate-session competing writes, case cure/rollback/replay, plus forward-only downgrade refusal. A real green run is required; an offline skip or T-SQL preview is not sufficient. See [P1.4 evidence](docs/evidence/p1-mssql-integration.md). The app remains SQLite offline by default; hybrid and remote SQL Server configuration are not enabled.
 
 ## Reading order and authority
 | File | Purpose |

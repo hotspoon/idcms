@@ -86,3 +86,29 @@ def test_environment_example() -> None:
 def test_false_readiness() -> None:
     with TestClient(create_app(Settings(_env_file=None), lambda: False)) as client:
         assert client.get("/api/v1/health/ready").status_code == 503
+
+
+def test_engine_injection_rejected_outside_test_mode() -> None:
+    from sqlalchemy import create_engine
+
+    engine = create_engine("sqlite://")
+    try:
+        with pytest.raises(ValueError, match="explicit test mode"):
+            with TestClient(create_app(Settings(_env_file=None), test_engine=engine)):
+                pass
+    finally:
+        engine.dispose()
+
+
+def test_engine_injection_checks_revision_in_test_mode() -> None:
+    from sqlalchemy import create_engine
+
+    engine = create_engine("sqlite://")
+    try:
+        with TestClient(
+            create_app(Settings(_env_file=None, app_env="test"), test_engine=engine)
+        ) as client:
+            assert client.get("/api/v1/health/live").status_code == 200
+            assert client.get("/api/v1/health/ready").status_code == 503
+    finally:
+        engine.dispose()

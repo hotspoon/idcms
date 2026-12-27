@@ -1,0 +1,2 @@
+# CPython 3.13 / Linux x86-64 glibc wheel; integration-only, installed with uv.
+pyodbc==5.3.0 --hash=sha256:5ceaed87ba2ea848c11223f66f629ef121f6ebe621f605cde9cfdee4fd9f4b68

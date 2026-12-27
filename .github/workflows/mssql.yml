@@ -1,0 +1,51 @@
+name: SQL Server P1 integration
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: mssql-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  p1:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Install locked dependencies and isolated ODBC driver
+        run: |
+          test "$(uname -m)" = x86_64
+          curl -fsSL https://packages.microsoft.com/config/ubuntu/24.04/packages-microsoft-prod.deb -o "$RUNNER_TEMP/microsoft-prod.deb"
+          sudo dpkg -i "$RUNNER_TEMP/microsoft-prod.deb"
+          sudo apt-get update -qq
+          sudo ACCEPT_EULA=Y apt-get install -y msodbcsql18
+          cd backend
+          uv sync --locked
+          uv pip install --python .venv/bin/python --require-hashes --no-deps --only-binary :all: -r requirements-mssql-ci.txt
+      - name: Start disposable SQL Server Developer
+        run: |
+          password="Aa1!$(openssl rand -hex 24)"
+          echo "::add-mask::$password"
+          echo "IDCMS_MSSQL_PASSWORD=$password" >> "$GITHUB_ENV"
+          export MSSQL_SA_PASSWORD="$password"
+          docker run -d --name idcms-p1-sql --hostname idcms-p1-sql \
+            -e ACCEPT_EULA=Y -e MSSQL_PID=Developer -e MSSQL_SA_PASSWORD \
+            -p 127.0.0.1:1433:1433 mcr.microsoft.com/mssql/server:2022-latest
+      - name: Real SQL Server gate
+        env:
+          IDCMS_MSSQL_CI: '1'
+        run: make integration-mssql
+      - name: Record image identity and remove disposable container
+        if: always()
+        run: |
+          if docker inspect idcms-p1-sql > /dev/null 2>&1; then
+            docker inspect --format='Image ID: {{.Image}}' idcms-p1-sql
+            docker rm -f idcms-p1-sql > /dev/null
+          fi
