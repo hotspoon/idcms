@@ -3,14 +3,14 @@
 Last updated: 2026-12-27
 Current phase: P1 — Identity, SQL schema and cases
 Status: IN_PROGRESS
-Next slice: P1.4 — integration workflow prepared; actual GitHub Actions execution and evidence pending
+Next slice: P1.4 — actual SQL Server gate failed at case-list read; compatibility fix prepared, rerun required
 
 ## Phase progress
 
 | Phase | Status | Next evidence |
 |---|---|---|
 | P0 | PASSED | Local locks, 15 backend + 2 frontend tests, lint/typecheck/build and user-confirmed browser health |
-| P1 | IN_PROGRESS | P1.1–P1.3 local implementation and checks passed; P1.4 CI gate prepared, actual SQL Server NOT_RUN |
+| P1 | IN_PROGRESS | P1.1–P1.3 local implementation and checks passed; P1.4 actual SQL Server startup/migration/seed passed, gate failed at scoped case list; rerun pending |
 | P2 | NOT_STARTED | Pipeline/reconciliation and actual Oracle view/grant tests |
 | P3 | NOT_STARTED | Rule approval and allocation concurrency tests |
 | P4 | NOT_STARTED | PTP/reversal and approval workflow tests |
@@ -44,13 +44,13 @@ All requirement IDs are defined in docs/01-requirements.md. P0 and P1.1–P1.3 e
 | F19 | NOT_STARTED | — |
 | F20 | NOT_STARTED | — |
 | N01 | IN_PROGRESS | Native ARM64 lock/install consistency, ASGI/SQLite and user-confirmed UI health |
-| N02 | IN_PROGRESS | x86-64 SQL Server Developer manual CI gate configured; actual run NOT_RUN |
+| N02 | IN_PROGRESS | x86-64 SQL Server Developer 16.0.4335.5 started; first gate failed on case-list HTTP 503; rerun pending |
 | N03 | IN_PROGRESS | Offline FK/unique/check constraint tests; canonical transactional proof pending |
 | N04 | IN_PROGRESS | Local auth deny tests, CSRF and redaction tests; broader security gate pending |
 | N05 | NOT_STARTED | — |
 | N06 | IN_PROGRESS | Minimal readiness/failure signal and UI check; structured logging/jobs later |
 | N07 | IN_PROGRESS | README setup commands, placeholder settings; recovery later |
-| N08 | IN_PROGRESS | Unit and separate manual SQL Server CI configured; local lint/test/build pass; remote CI NOT_RUN |
+| N08 | IN_PROGRESS | Offline GitHub Actions PASS (user-reported run #6, commit 0b18a4b); SQL Server CI first run failed at case-list read (user-reported); fix awaiting rerun |
 | N09 | NOT_STARTED | — |
 | N10 | IN_PROGRESS | Versioned health/auth/me/case/history routes and updated OpenAPI; feed/rule contracts later |
 
@@ -100,7 +100,7 @@ See [P1.3b evidence](docs/evidence/p1-history-lifecycle.md), [P1.3a evidence](do
 
 | Check | Result |
 |---|---|
-| Backend regression | PASS — 58 tests, 1 SQL Server gate explicitly skipped, 1 pre-existing deprecation warning |
+| Backend regression | PASS — 59 tests, 1 SQL Server gate explicitly skipped, 1 pre-existing deprecation warning |
 | Alembic upgrade/metadata, readiness, preview | PASS — disposable SQLite + preview; SQL Server actual NOT_RUN |
 | Argon2id auth/refresh/expiry, CSRF, revocation, scope and audit correlation | PASS |
 | Ruff lint and format | PASS — installed locked environment; uv cache blocked in agent sandbox, direct .venv tools used |
@@ -113,8 +113,11 @@ See [P1.3b evidence](docs/evidence/p1-history-lifecycle.md), [P1.3a evidence](do
 | P1.3b history browser | NOT_RUN — frontend client regression and production build passed |
 | Prior P1.3b Git commit/push | PASS — verified local HEAD/origin/main at a1e449f before P1.4 |
 | P1.4 workflow YAML and shell syntax | PASS — local static validation |
-| P1.4 Git stage/commit/push | BLOCKED — git add exit 128; .git/index.lock Operation not permitted; commit/push NOT_RUN |
-| SQL Server/migrations/authorization and CI | NOT_RUN — ARM64 host, no x86 SQL Server and no CI access in sandbox |
+| P1.4 Git commit/push | PASS — local HEAD and origin/main at 0b18a4b |
+| GitHub offline unit workflow | PASS — user-reported run #6 (52067791011), 35s; Node 20 action deprecation warning, non-failing |
+| Actual SQL Server CI | FAILED — user-reported SQL Server Developer 16.0.4335.5; migrations, seed, readiness and login reached successfully; case list returned 503 |
+| Case query compatibility fix | PASS locally — nullable assignment LEFT JOIN, T-SQL compilation regression and CI SQLSTATE/native-code diagnostics; actual rerun pending |
+| Compatibility fix git commit/push | BLOCKED — git add exit 128, .git/index.lock Operation not permitted |
 | Final P1 integration acceptance | NOT_RUN — P1.4 |
 
 ## Open risks and limitations
@@ -126,6 +129,6 @@ See [P1.3b evidence](docs/evidence/p1-history-lifecycle.md), [P1.3a evidence](do
 
 ## Next step
 
-P1.4 integration code is prepared; the full P1 gate remains IN_PROGRESS until a genuine SQL Server CI run passes. Push changes, open GitHub Actions > SQL Server P1 integration > Run workflow (branch main). Confirm available included runner minutes before starting; no automatic cloud resource or local container started. Record the exact commit, workflow URL, SQL Server version/image ID and results. Do not substitute DDL preview or SQLite for this evidence.
+P1.4 first real SQL Server gate failed on case list after startup/migration/seed/auth. A portability fix simplifies the query to a filtered assignment LEFT JOIN without CASE/EXISTS projection; existing authorization semantics retained. Exact native cause unknown because prior 503 sanitized database errors. CI-only diagnostics now emit SQLSTATE/native error codes, not raw exceptions or bind values. Commit/push the fix, then open GitHub Actions > SQL Server P1 integration > Run workflow (branch main). Confirm available included runner minutes before starting; no automatic cloud resource or local container started. Record the exact commit, workflow URL, SQL Server version/image ID and results. Do not substitute DDL preview or SQLite for this evidence.
 
 The default app stays offline; no hybrid/Azure connection, no real bank data, no changes to the user's active database. SA is scoped to the disposable CI fixture only; production-style DB roles/grants and stored procedure/tuning evidence remain P5. No P2 before the gate report and explicit user approval.

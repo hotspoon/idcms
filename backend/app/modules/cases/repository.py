@@ -2,7 +2,7 @@ from datetime import UTC, datetime
 from uuid import UUID
 from zoneinfo import ZoneInfo
 
-from sqlalchemy import and_, case, exists, or_, select
+from sqlalchemy import and_, or_, select
 from sqlalchemy.orm import Session
 
 from app.modules.cases.history import account_at, customer_at
@@ -35,11 +35,7 @@ def case_select(actor: Actor, now: datetime):
             and_(
                 Account.team_id.in_(actor.team_ids),
                 CaseRecord.status == "OPEN",
-                exists(
-                    select(Assignment.id).where(
-                        active_assignment, Assignment.collector_id == actor.id
-                    )
-                ),
+                Assignment.collector_id == actor.id,
             )
         )
     return (
@@ -49,9 +45,7 @@ def case_select(actor: Actor, now: datetime):
             Customer,
             LoanSnapshot,
             Team.code,
-            case((exists(select(Assignment.id).where(active_assignment)), 1), else_=0).label(
-                "assigned"
-            ),
+            Assignment.id.label("active_assignment_id"),
         )
         .join(Account, Account.id == CaseRecord.account_id)
         .join(Customer, Customer.id == Account.customer_id)
@@ -60,6 +54,9 @@ def case_select(actor: Actor, now: datetime):
             and_(LoanSnapshot.id == CaseRecord.snapshot_id, LoanSnapshot.account_id == Account.id),
         )
         .join(Team, Team.id == Account.team_id)
+        # Filtered unique active-assignment index guarantees at most one joined row.
+        # Keep the ended/time conditions in ON to preserve unassigned team cases.
+        .outerjoin(Assignment, active_assignment)
         .where(
             or_(*visible) if visible else False,
             CaseRecord.opened_at <= now,
@@ -86,7 +83,7 @@ def summarize(row) -> CaseSummary:
         outstanding_amount=snapshot.outstanding_amount,
         currency=account.currency,
         preferred_language=customer.preferred_language,
-        assigned=assigned,
+        assigned=assigned is not None,
         version=case.row_version,
     )
 

@@ -471,3 +471,27 @@ def test_history_constraints_and_backdate(cases):
     with sessions() as session:
         assert session.get(Customer, customer_id).row_version == 1
         assert customer_at(session, customer_id, start).preferred_language == "en"
+
+
+def test_mssql_case_query_uses_nullable_assignment_join():
+    from sqlalchemy.dialects import mssql
+
+    from app.modules.cases.repository import case_select
+    from app.modules.identity.models import RoleCode
+    from app.modules.identity.schemas import Actor
+
+    actor = Actor(
+        id=fixture_id("user:collector-a"),
+        username="collector-a",
+        roles=[RoleCode.COLLECTOR],
+        team_ids=[fixture_id("team:TEAM-A")],
+    )
+    query = case_select(actor, NOW.replace(tzinfo=None)).limit(26)
+    compiled = str(
+        query.compile(dialect=mssql.dialect(), compile_kwargs={"render_postcompile": True})
+    )
+    assert "LEFT OUTER JOIN assignment ON" in compiled
+    assert "assignment.ended_at IS NULL" in compiled
+    assert "assignment.collector_id =" in compiled
+    assert "assignment.id AS active_assignment_id" in compiled
+    assert "CASE WHEN" not in compiled and "EXISTS" not in compiled

@@ -2,6 +2,7 @@
 
 import os
 import platform
+import re
 import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
@@ -61,6 +62,25 @@ def engine_for(database: str, *, admin: bool = False):
     @event.listens_for(engine, "connect")
     def set_timeout(connection, _record):
         connection.timeout = 15
+
+    @event.listens_for(engine, "handle_error")
+    def report_error(context):
+        # CI diagnostics only: never print raw exception, connection URL or bind values.
+        args = getattr(context.original_exception, "args", ())
+        state = args[0] if args and isinstance(args[0], str) else ""
+        state = state if re.fullmatch(r"[A-Z0-9]{5}", state) else "unknown"
+        native_codes = re.findall(r"\((-?\d+)\)", str(args[1])) if len(args) > 1 else []
+        operation = (
+            context.statement.lstrip().split(maxsplit=1)[0].upper()
+            if context.statement
+            else "CONNECT"
+        )
+        if operation not in {"SELECT", "INSERT", "UPDATE", "DELETE", "CREATE", "ALTER", "CONNECT"}:
+            operation = "OTHER"
+        print(
+            f"CI DB diagnostic: operation={operation} sqlstate={state} "
+            f"native={','.join(native_codes) or 'unknown'}"
+        )
 
     return engine
 
@@ -176,9 +196,12 @@ def test_p1_gate_on_real_sql_server(sql_server):
             ("supervisor-a", 3),
             ("auditor", 4),
         ):
+            print(f"Checking case scope: {user}")
             headers = login(client, user)
             response = client.get("/api/v1/cases", headers=headers)
-            assert response.status_code == 200
+            assert response.status_code == 200, (
+                f"{user}: {response.status_code}; inspect CI DB diagnostic"
+            )
             assert len(response.json()["items"]) == expected
         auditor = login(client, "auditor")
         page = client.get("/api/v1/cases?limit=2", headers=auditor).json()
