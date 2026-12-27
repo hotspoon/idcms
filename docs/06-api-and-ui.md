@@ -16,10 +16,11 @@ Write operations require Idempotency-Key for create, approve, apply, replay, run
 }
 ```
 
-## P0 implemented contract
-Only `GET /api/v1/health/live` and `GET /api/v1/health/ready` exist. Liveness is dependency-free; readiness executes a real local SQLite `SELECT 1` and returns minimal 200 or safe 503 problem details. Both are local/infrastructure health checks on loopback, with no cloud polling. All business routes remain unimplemented; generated OpenAPI is in contracts/openapi.json, not publicly exposed through interactive documentation. The P0 UI exposes an on-demand connection check and explicit unchecked/loading/unavailable states. No fake business metrics or customer screens.
+## P1.2 implemented contract
 
-## 6.2 Endpoint catalog (planned except P0 health)
+Health endpoints retain their P0 minimal status. Persistent readiness additionally checks the expected Alembic revision. Implemented auth endpoints are POST /api/v1/auth/login, /auth/refresh, /auth/logout, and GET /api/v1/me. Login accepts username/password only, and returns an opaque access token and expiry; refresh uses the HttpOnly cookie and rotates both tokens. Logout revokes the session and clears the cookie (204). GET /me is bearer authenticated, returns persisted active identity/roles/team IDs, and rejects invalid, expired or revoked access. Auth POST requests require the exact local browser Origin and X-IDCMS-CSRF: 1 header. Auth errors are sanitized problem details with correlation ID; no password echo; no-store responses. Auth commands are not domain idempotency-cache operations; refresh CAS and terminal logout implement their own retry behavior. The P1.2 UI provides login, refresh, sign-out and system status; business routes remain unimplemented. Generated OpenAPI: contracts/openapi.json.
+
+## 6.2 Endpoint catalog (health and P1.2 auth implemented)
 Permissions listed are minimum; enforce object/team/assignment scope on GET, POST, PATCH, sequence/history and job results. D = data operator, C = collector, S = team supervisor, M = rule maker, K = rule checker, O = approval officer, A = auditor, P = platform admin. Service identities only explicit machine-to-machine permissions. Auditors read masked history and scoped reporting, never mutate. Sessions/role changes independently authenticated.
 
 | Method/path | Actors | Behavior |

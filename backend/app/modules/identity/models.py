@@ -83,3 +83,21 @@ class TeamMember(Base):
     team_id: Mapped[UUID] = mapped_column(ForeignKey("team.id"), primary_key=True)
     user_id: Mapped[UUID] = mapped_column(ForeignKey("app_user.id"), primary_key=True, index=True)
     enabled: Mapped[bool] = mapped_column(Boolean, server_default=true())
+
+
+class AuthSession(Base):
+    __tablename__ = "auth_session"
+    __table_args__ = (
+        CheckConstraint("row_version >= 1", name="version"),
+        CheckConstraint("access_expires_at <= refresh_expires_at", name="expiry"),
+    )
+
+    id: Mapped[UUID] = mapped_column(Uuid, primary_key=True)
+    user_id: Mapped[UUID] = mapped_column(ForeignKey("app_user.id"), index=True)
+    access_hash: Mapped[str] = mapped_column(Unicode(64), unique=True)
+    refresh_hash: Mapped[str] = mapped_column(Unicode(64), unique=True)
+    issued_at: Mapped[datetime] = mapped_column(UTC_DATETIME)
+    access_expires_at: Mapped[datetime] = mapped_column(UTC_DATETIME)
+    refresh_expires_at: Mapped[datetime] = mapped_column(UTC_DATETIME)
+    revoked_at: Mapped[datetime | None] = mapped_column(UTC_DATETIME)
+    row_version: Mapped[int] = mapped_column(BigInteger, server_default="1")

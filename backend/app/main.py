@@ -1,57 +1,45 @@
 from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
+from datetime import datetime
 from typing import Literal
 from uuid import uuid4
 
 from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.orm import sessionmaker
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.core.config import Settings
 from app.core.db import build_engine, check_database
+from app.core.errors import problem, problem_response
+from app.modules.identity.router import router as identity_router
+from app.modules.identity.service import AuthService, utc_now
 
 
 class Health(BaseModel):
     status: Literal["ok"] = "ok"
 
 
-class Problem(BaseModel):
-    type: str
-    title: str
-    status: int
-    detail: str
-    code: str
-    trace_id: str
-
-
-def problem(status: int, code: str, title: str, detail: str) -> JSONResponse:
-    payload = Problem(
-        type=f"urn:idcms:problem:{code.lower().replace('_', '-')}",
-        title=title,
-        status=status,
-        detail=detail,
-        code=code,
-        trace_id=str(uuid4()),
-    )
-    return JSONResponse(
-        status_code=status,
-        content=payload.model_dump(),
-        media_type="application/problem+json",
-    )
-
-
 def create_app(
     settings: Settings | None = None,
     readiness_check: Callable[[], bool] | None = None,
+    clock: Callable[[], datetime] = utc_now,
 ) -> FastAPI:
     @asynccontextmanager
     async def lifespan(application: FastAPI) -> AsyncIterator[None]:
         config = settings if settings is not None else Settings()
         engine = build_engine(config)
+        application.state.auth_service = AuthService(sessionmaker(engine), clock)
+        required_revision = (
+            None if config.database_url == "sqlite+pysqlite:///:memory:" else "0002_session"
+        )
         application.state.readiness_check = (
-            readiness_check if readiness_check is not None else lambda: check_database(engine)
+            readiness_check
+            if readiness_check is not None
+            else lambda: check_database(engine, required_revision=required_revision)
         )
         try:
             yield
@@ -67,6 +55,13 @@ def create_app(
         lifespan=lifespan,
     )
 
+    @application.middleware("http")
+    async def correlation(request: Request, call_next):
+        request.state.trace_id = uuid4()
+        response = await call_next(request)
+        response.headers["X-Trace-ID"] = str(request.state.trace_id)
+        return response
+
     @application.exception_handler(StarletteHTTPException)
     async def http_error(_request: Request, error: StarletteHTTPException) -> JSONResponse:
         response = problem(
@@ -74,10 +69,33 @@ def create_app(
             "HTTP_ERROR",
             "Request failed",
             "The requested operation is unavailable.",
+            _request.state.trace_id,
         )
         if error.headers:
             response.headers.update(error.headers)
         return response
+
+    @application.exception_handler(RequestValidationError)
+    async def validation_error(_request: Request, _error: RequestValidationError) -> JSONResponse:
+        return problem(
+            422,
+            "INVALID_REQUEST",
+            "Invalid request",
+            "Check the request fields.",
+            _request.state.trace_id,
+        )
+
+    @application.exception_handler(SQLAlchemyError)
+    async def database_error(_request: Request, _error: SQLAlchemyError) -> JSONResponse:
+        return problem(
+            503,
+            "NOT_READY",
+            "Not ready",
+            "A required dependency is unavailable.",
+            _request.state.trace_id,
+        )
+
+    application.include_router(identity_router)
 
     @application.get("/api/v1/health/live", response_model=Health)
     def live() -> Health:
@@ -86,12 +104,7 @@ def create_app(
     @application.get(
         "/api/v1/health/ready",
         response_model=Health,
-        responses={
-            503: {
-                "description": "Dependency unavailable",
-                "content": {"application/problem+json": {"schema": Problem.model_json_schema()}},
-            }
-        },
+        responses={503: problem_response("Dependency unavailable")},
     )
     def ready(request: Request) -> Health | JSONResponse:
         try:
@@ -99,7 +112,13 @@ def create_app(
                 return Health()
         except SQLAlchemyError:
             pass
-        return problem(503, "NOT_READY", "Not ready", "A required dependency is unavailable.")
+        return problem(
+            503,
+            "NOT_READY",
+            "Not ready",
+            "A required dependency is unavailable.",
+            request.state.trace_id,
+        )
 
     return application
 

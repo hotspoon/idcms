@@ -71,7 +71,7 @@ Requirements F01,F02,F13(part),F14(part),N02,N03. Implement roles/scope, seeded 
 P1 incremental slices:
 - P1.1 — identity schema, explicit offline store, revisioned migration and constraint tests.
 - P1.2 — local seeded identity, secure session lifecycle and login/me UI; decide the session approach per 07 before implementation.
-- P1.3 — customer/account/team effective history and collection-case scope/read UI, audit abstraction; resolve policy checkpoints before affected behavior.
+- P1.3 — customer/account/team effective history and collection-case scope/read UI, extend the P1.2 audit abstraction; resolve policy checkpoints before affected behavior.
 - P1.4 — real SQL Server x86-64 integration, migration and authorization evidence; close P1 gate only after required checks.
 
 Gate: real SQL Server migration and rollback or documented forward-only check; cross-scope/expired/index constraints tests; SQLite functional tests separately. Cloud config optional and not mandatory. No P1 completion if real MSSQL integration unavailable; record blocked gate and continue unrelated offline development with explicit status.

@@ -48,7 +48,7 @@ make test                  # no credentials or outbound network
 make run-daily PROFILE=offline BUSINESS_DATE=2027-01-04
 make integration-mssql     # only supported x86-64 or explicit remote test DB
 ```
-P0 implements setup, dev, dev-api, dev-web, test, lint, typecheck, build and openapi. P1.1 adds migrate (explicit offline identity upgrade only) and migration-sql (SQL Server DDL preview). Seed, daily and integration targets remain planned. Makefile should fail safely when required target/profile/env missing. Implement .env.example with no credential values. Store local DB/fixtures in ignored data/ directory. Database reset must require explicit confirmation.
+P0 implements setup, dev, dev-api, dev-web, test, lint, typecheck, build and openapi. P1.1 adds migrate (explicit offline upgrade) and migration-sql (SQL Server DDL preview). P1.2 adds seed-identity USERNAME=collector-a (interactive per synthetic user, no overwrite). Full dataset seed, daily and integration targets remain planned. Makefile should fail safely when required target/profile/env missing. Implement .env.example with no credential values. Store local DB/fixtures in ignored data/ directory. Database reset must require explicit confirmation.
  
 ## 8.4 Configuration contract
 | Key | Purpose |

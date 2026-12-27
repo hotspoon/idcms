@@ -15,6 +15,7 @@
 | 010 | Thin original React UI | Backend/data depth matters more than complex UI. |
 | 011 | Synthetic/no real delivery | No bank access, no personal data, no outbound collection. |
 | 012 | No mandatory live demo | Free-tier may pause/change, recorded demo and CI sufficient to show engineering. |
+| 013 | Local opaque session | Access in memory, rotating HttpOnly refresh and database digests; loopback only. See adr/013-local-session.md. |
  
 ## Business assumptions to confirm before changing
 - Source contracts and naming fictional; actual ICBS/AFS schemas unknown. Simulate actual Oracle views/CSV.
@@ -45,4 +46,4 @@ Additional official docs to consult at the respective implementation phase (not 
 - GitHub Actions: https://docs.github.com/actions
  
 ## Honest limitations
-P0 local acceptance has passed and P1.1 identity schema is verified on SQLite, with installed locks/checks verified and browser connectivity confirmed by the user; remote CI and independent agent TCP verification have not run successfully. No real SQL Server/Oracle instance, infrastructure, live demo, tested encryption, source integration or benchmarks have been implemented. The AI must produce and verify them per gates. Azure SQL is not identical to SQL Server standalone; do not award SQL Server-specific evidence based on Azure/SQLite alone. No cloud signup or spend performed. If a specific free tier is unavailable, stay offline for feature work and use approved CI/controlled integration environment for required proof. Never mark skipped or blocked gates complete.
+P0 local acceptance has passed and P1.2 identity/session schema and authentication are verified on SQLite, with installed locks/checks verified and browser connectivity confirmed by the user; remote CI and independent agent TCP verification have not run successfully. No real SQL Server/Oracle instance, infrastructure, live demo, tested encryption, source integration or benchmarks have been implemented. The AI must produce and verify them per gates. Azure SQL is not identical to SQL Server standalone; do not award SQL Server-specific evidence based on Azure/SQLite alone. No cloud signup or spend performed. If a specific free tier is unavailable, stay offline for feature work and use approved CI/controlled integration environment for required proof. Never mark skipped or blocked gates complete.

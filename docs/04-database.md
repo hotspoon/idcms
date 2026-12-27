@@ -62,6 +62,7 @@ Conventions: internal PK id UUID/uniqueidentifier, FK same type, created_at/upda
 | app_user | id, external_subject unique, username unique, password_hash nullable for OIDC, enabled, capacity int >=0, row_version |
 | role | id, code unique; predefined role codes (COLLECTOR, TEAM_SUPERVISOR, RULE_MAKER, RULE_CHECKER, APPROVAL_OFFICER, DATA_OPERATOR, AUDITOR, PLATFORM_ADMIN) |
 | user_role | user_id, role_id composite unique; changes audited |
+| auth_session | id, user_id, unique access/refresh token digests, issued_at, access/refresh expiry, revoked_at, row_version; rotate both hashes with CAS; no raw tokens |
 | team | id, code unique, enabled |
 | team_member | team_id, user_id composite unique, enabled |
 | collector_skill | user_id, skill_code composite unique |
@@ -110,7 +111,7 @@ Conventions: internal PK id UUID/uniqueidentifier, FK same type, created_at/upda
 
 Alembic revision `0001_identity` creates app_user, role, user_role, team and team_member with UUIDs, bounded Unicode fields, UTC timestamp representation, unique identities, composite membership keys, foreign keys without cascade, capacity/version checks, and a user lookup index on team_member. Model metadata and migration are tested together in disposable SQLite. SQL Server DDL preview uses UNIQUEIDENTIFIER, NVARCHAR and DATETIME2(6); no real SQL Server execution yet. SQLite's text collation, type enforcement and concurrency are not canonical.
 
-The revision is forward-only to avoid destructive downgrade; use an approved recovery snapshot if needed. No role assignment mutation or login/seed endpoint exists in this slice. Identity history, audited mutations, and team membership effective periods are deferred to their P1 policy review/implementation slice.
+The revision is forward-only to avoid destructive downgrade; use an approved recovery snapshot if needed. P1.2 adds revision 0002_session (auth_session and audit_event), with explicit synthetic seed CLI and audited initial grants. Session rotation/revocation and auth audit share transactions. P1.2 does not implement arbitrary role mutations or effective periods. Identity history and team membership effective periods are deferred to the P1.3 policy review/implementation slice.
 
 ## 4.4 History and invariants
 - Valid intervals are half-open [start,end), end null means open. Close old and append new using transaction/lock; filtered unique open row where possible. Rule dates use DATE, customer history and assignment intervals use UTC timestamps.

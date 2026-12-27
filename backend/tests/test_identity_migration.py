@@ -67,6 +67,8 @@ def test_upgrade_idempotent_and_models_match(migrated: Connection) -> None:
     command.check(config(migrated))
     assert set(inspect(migrated).get_table_names()) == {
         "alembic_version",
+        "auth_session",
+        "audit_event",
         "app_user",
         "role",
         "team",
@@ -74,7 +76,7 @@ def test_upgrade_idempotent_and_models_match(migrated: Connection) -> None:
         "user_role",
     }
     assert migrated.execute(text("SELECT version_num FROM alembic_version")).scalar_one() == (
-        "0001_identity"
+        "0002_session"
     )
 
 
@@ -192,6 +194,9 @@ def test_sql_server_preview_is_not_integration() -> None:
     assert "NVARCHAR(128)" in ddl
     assert "CK_APP_USER_CAPACITY" in ddl
     assert "CREATE TABLE APP_USER" in ddl
+    assert "CREATE TABLE AUTH_SESSION" in ddl
+    assert "ISJSON(MASKED_AFTER)" in ddl
+    assert "NVARCHAR(MAX)" in ddl
 
 
 def test_downgrade_refused(migrated: Connection) -> None:

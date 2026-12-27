@@ -22,7 +22,7 @@ def build_engine(settings: Settings, *, allow_create: bool = False) -> Engine:
             query={"mode": "rwc" if allow_create else "rw", "uri": "true"},
         )
 
-    engine = create_engine(url, poolclass=NullPool)
+    engine = create_engine(url, poolclass=NullPool, hide_parameters=True)
 
     @event.listens_for(engine, "connect")
     def enable_foreign_keys(connection: SQLiteConnection, _record: object) -> None:
@@ -35,6 +35,15 @@ def build_engine(settings: Settings, *, allow_create: bool = False) -> Engine:
     return engine
 
 
-def check_database(engine: Engine) -> bool:
+def check_database(engine: Engine, *, required_revision: str | None = None) -> bool:
     with engine.connect() as connection:
-        return connection.execute(text("SELECT 1")).scalar_one() == 1
+        if connection.execute(text("SELECT 1")).scalar_one() != 1:
+            return False
+        if required_revision is not None:
+            return (
+                connection.execute(
+                    text("SELECT version_num FROM alembic_version")
+                ).scalar_one_or_none()
+                == required_revision
+            )
+        return True

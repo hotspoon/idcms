@@ -45,3 +45,15 @@ dd { margin: .25rem 0 0; color: #526477; font-size: .875rem; }
   section { padding: 1.25rem; }
   .section-heading { flex-direction: column; }
 }
+main > section + section { margin-top: 1.25rem; }
+.signin { max-width: 520px; margin-inline: auto; }
+.signin + section { max-width: 920px; margin-inline: auto; }
+form { display: grid; gap: .7rem; margin-top: 1.5rem; }
+form label { font-weight: 600; font-size: .9rem; }
+form input {
+  font: inherit; color: #1b2b3c; background: #fff; border: 1px solid #9aabba;
+  border-radius: 5px; padding: .75rem; min-width: 0; margin-bottom: .4rem;
+}
+form input:focus-visible { outline: 3px solid #467ab1; outline-offset: 2px; }
+form button { justify-self: stretch; margin-top: .5rem; }
+button.secondary { background: #fff; color: #234d76; border: 1px solid #234d76; }

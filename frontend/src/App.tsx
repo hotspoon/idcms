@@ -1,4 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import type { FormEvent } from 'react';
+import { AuthError, resume, signIn, signOut } from './auth';
+import type { LocalSession } from './auth';
 import { checkHealth } from './health';
 import type { HealthResult } from './health';
 
@@ -11,7 +14,7 @@ const labels: Record<Status, string> = {
   unavailable: 'Unavailable',
 };
 
-export function App() {
+function SystemStatus() {
   const [live, setLive] = useState<Status>('unchecked');
   const [ready, setReady] = useState<Status>('unchecked');
   const checking = live === 'checking' || ready === 'checking';
@@ -29,11 +32,7 @@ export function App() {
 
   return (
     <>
-      <header>
-        <div className="brand">IDCMS</div>
-        <span className="environment">Local · Synthetic demo</span>
-      </header>
-      <main>
+
         <section aria-labelledby="status-heading">
           <div className="section-heading">
             <div>
@@ -59,6 +58,121 @@ export function App() {
           ) : null}
           <p className="footnote">This foundation does not contain customer data or connect to a bank.</p>
         </section>
+
+    </>
+  );
+}
+
+
+export function App() {
+  const [session, setSession] = useState<LocalSession | null>(null);
+  const [initializing, setInitializing] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [username, setUsername] = useState('');
+  const [password, setPassword] = useState('');
+  const initialRequest = useRef<Promise<LocalSession> | null>(null);
+
+  useEffect(() => {
+    // Reuse the same refresh during React StrictMode's development effect replay.
+    initialRequest.current ??= resume();
+    let active = true;
+    initialRequest.current.then(
+      (value) => { if (active) setSession(value); },
+      (reason: unknown) => {
+        if (active && (!(reason instanceof AuthError) || reason.status !== 401)) {
+          setError('Cannot connect to the session service. Check the local backend.');
+        }
+      },
+    ).finally(() => { if (active) { initialRequest.current = null; setInitializing(false); } });
+    return () => { active = false; };
+  }, []);
+
+  async function login(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setBusy(true);
+    setError('');
+    try {
+      setSession(await signIn(username, password));
+    } catch (reason) {
+      setError(reason instanceof AuthError && reason.status === 401
+        ? 'Invalid username or password.'
+        : 'Sign-in unavailable. Check the backend and migrations.');
+    } finally {
+      setPassword('');
+      setBusy(false);
+    }
+  }
+
+  async function renew() {
+    setBusy(true);
+    setError('');
+    try {
+      setSession(await resume());
+    } catch (reason) {
+      if (reason instanceof AuthError && reason.status === 401) {
+        setSession(null);
+        setError('Session expired. Sign in again.');
+      } else {
+        setError('Unable to refresh your session. Try again.');
+      }
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function logout() {
+    if (!session) return;
+    setBusy(true);
+    setError('');
+    try {
+      await signOut(session.access);
+      setSession(null);
+    } catch {
+      setError('Unable to sign out. Check the connection and retry.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <>
+      <header>
+        <div className="brand">IDCMS</div>
+        <span className="environment">Local · Synthetic demo</span>
+      </header>
+      <main>
+        {initializing ? <section aria-live="polite">Checking session…</section> : session ? (
+          <section aria-labelledby="identity-heading">
+            <div className="section-heading">
+              <div>
+                <h1 id="identity-heading">Signed in</h1>
+                <p>{session.actor.username}</p>
+              </div>
+              <button disabled={busy} onClick={logout}>Sign out</button>
+            </div>
+            <dl>
+              <div className="status-row"><dt>Roles</dt><dd>{session.actor.roles.join(', ') || 'None'}</dd></div>
+              <div className="status-row"><dt>Active team memberships</dt><dd>{session.actor.team_ids.length}</dd></div>
+            </dl>
+            <button className="secondary" disabled={busy} onClick={renew}>Refresh session</button>
+            {error && <p className="notice" role="alert">{error}</p>}
+          </section>
+        ) : (
+          <section className="signin" aria-labelledby="login-heading">
+            <h1 id="login-heading">Sign in to IDCMS</h1>
+            <p>Use a synthetic identity created through the local provisioning command.</p>
+            <form onSubmit={login}>
+              <label htmlFor="username">Username</label>
+              <input id="username" name="username" value={username} onChange={e => setUsername(e.target.value)} autoComplete="username" maxLength={64} required />
+              <label htmlFor="password">Password</label>
+              <input id="password" name="password" type="password" value={password} onChange={e => setPassword(e.target.value)} autoComplete="current-password" maxLength={128} required />
+              {error && <p className="notice" role="alert">{error}</p>}
+              <button disabled={busy} type="submit">{busy ? 'Signing in…' : 'Sign in'}</button>
+            </form>
+          </section>
+        )}
+        <SystemStatus />
       </main>
     </>
   );

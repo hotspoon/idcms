@@ -61,9 +61,16 @@ def test_no_business_or_schema_endpoints() -> None:
             assert response.headers["content-type"] == "application/problem+json"
 
 
-def test_openapi_only_describes_health() -> None:
+def test_openapi_describes_implemented_routes() -> None:
     schema = create_app().openapi()
-    assert set(schema["paths"]) == {"/api/v1/health/live", "/api/v1/health/ready"}
+    assert set(schema["paths"]) == {
+        "/api/v1/health/live",
+        "/api/v1/health/ready",
+        "/api/v1/auth/login",
+        "/api/v1/auth/refresh",
+        "/api/v1/auth/logout",
+        "/api/v1/me",
+    }
     assert schema == json.loads((PROJECT_ROOT / "contracts/openapi.json").read_text())
 
 

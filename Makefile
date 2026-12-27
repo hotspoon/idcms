@@ -6,15 +6,15 @@ setup:
 	cd frontend && npm ci --no-audit --no-fund
 
 dev:
-	@test "$(PROFILE)" = offline || (echo "P0 supports offline only"; exit 1)
+	@test "$(PROFILE)" = offline || (echo "Only offline profile is enabled"; exit 1)
 	$(MAKE) -j2 dev-api dev-web PROFILE=$(PROFILE)
 
 dev-api:
-	@test "$(PROFILE)" = offline || (echo "P0 supports offline only"; exit 1)
+	@test "$(PROFILE)" = offline || (echo "Only offline profile is enabled"; exit 1)
 	cd backend && uv run --locked --no-sync uvicorn app.main:app --host 127.0.0.1 --port 8000 --workers 1
 
 dev-web:
-	@test "$(PROFILE)" = offline || (echo "P0 supports offline only"; exit 1)
+	@test "$(PROFILE)" = offline || (echo "Only offline profile is enabled"; exit 1)
 	cd frontend && npm run dev
 
 test:
@@ -37,8 +37,14 @@ openapi:
 
 # Explicit local creation/upgrade only; app startup never creates a schema.
 migrate:
-	@test "$(PROFILE)" = offline || (echo "P1.1 supports offline migrations only"; exit 1)
+	@test "$(PROFILE)" = offline || (echo "Only offline migrations are enabled"; exit 1)
 	cd backend && DATABASE_URL=sqlite+pysqlite:///data/idcms.sqlite uv run --locked --no-sync alembic -x create=true upgrade head
 
 migration-sql:
 	cd backend && uv run --locked --no-sync alembic -x dialect=mssql upgrade head --sql
+
+.PHONY: seed-identity
+seed-identity:
+	@test "$(PROFILE)" = offline || (echo "Only offline synthetic seeding is supported"; exit 1)
+	@test -n "$(USERNAME)" || (echo "Usage: make seed-identity USERNAME=collector-a"; exit 1)
+	cd backend && DATABASE_URL=sqlite+pysqlite:///data/idcms.sqlite uv run --locked --no-sync python -m app.modules.identity.seed "$(USERNAME)"

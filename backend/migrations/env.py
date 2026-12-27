@@ -3,6 +3,7 @@ from alembic import context
 from app.core.config import Settings
 from app.core.db import build_engine
 from app.core.models import Base
+from app.modules.audit import models as audit_models  # noqa: F401
 from app.modules.identity import models  # noqa: F401
 
 config = context.config
