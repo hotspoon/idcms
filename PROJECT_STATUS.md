@@ -69,7 +69,7 @@ User authorized continued phases and local commits (no push) on 2026-12-28.
 - [x] P2.2 — additive revision 0005_staging, trusted internal stage service, chunked candidate/reject persistence, preflight control totals, exact-manifest replay, reviewed correction lineage, rollback and masked audit, local tests.
 - [x] P2.3 — canonical AFS/payment publication with account and reversal-reference checks, identical/conflicting duplicate handling, feed leases with fencing tokens, contiguous checkpoints and atomic success transition.
 - [x] P2.4 — protected data-operator API and UI, allowlisted fixture runner, durable idempotency, reviewed replay, operational alerts and local CLI orchestration.
-- [ ] P2.5 — genuine Oracle fake views/read-only grants and bound keyset tests, real MSSQL publication/concurrency gate.
+- [ ] P2.5 — genuine Oracle fake views/read-only grants and bound keyset tests, real MSSQL publication/concurrency gate. SQL Server publication/lease integration test and refreshed workflow are prepared but NOT RUN without an x86-64 SQL Server runner. Oracle harness remains NOT IMPLEMENTED.
 
 Changed: backend/app/modules/ingestion (contracts, files, preflight, CLI, models, staging, publication, protected operations router/schemas), migrations 0005_staging through 0007_operation_keys, readiness/migration metadata tests, feed contract/staging/publication/operations tests, SQL Server staging test, frontend data-operations panel, generated OpenAPI, contracts/feeds JSON schemas and hashed fixtures, README and affected docs. No existing active database was migrated or seeded. See [P2 local evidence](docs/evidence/p2-file-staging.md).
 

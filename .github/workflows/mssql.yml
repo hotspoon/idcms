@@ -1,4 +1,4 @@
-name: SQL Server P1 integration
+name: SQL Server P2 integration
 on:
   workflow_dispatch:
 permissions:
@@ -7,7 +7,7 @@ concurrency:
   group: mssql-${{ github.ref }}
   cancel-in-progress: true
 jobs:
-  p1:
+  p2:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     defaults:
@@ -35,7 +35,7 @@ jobs:
           echo "::add-mask::$password"
           echo "IDCMS_MSSQL_PASSWORD=$password" >> "$GITHUB_ENV"
           export MSSQL_SA_PASSWORD="$password"
-          docker run -d --name idcms-p1-sql --hostname idcms-p1-sql \
+          docker run -d --name idcms-p2-sql --hostname idcms-p2-sql \
             -e ACCEPT_EULA=Y -e MSSQL_PID=Developer -e MSSQL_SA_PASSWORD \
             -p 127.0.0.1:1433:1433 mcr.microsoft.com/mssql/server:2022-latest
       - name: Real SQL Server gate
@@ -45,7 +45,7 @@ jobs:
       - name: Record image identity and remove disposable container
         if: always()
         run: |
-          if docker inspect idcms-p1-sql > /dev/null 2>&1; then
-            docker inspect --format='Image ID: {{.Image}}' idcms-p1-sql
-            docker rm -f idcms-p1-sql > /dev/null
+          if docker inspect idcms-p2-sql > /dev/null 2>&1; then
+            docker inspect --format='Image ID: {{.Image}}' idcms-p2-sql
+            docker rm -f idcms-p2-sql > /dev/null
           fi

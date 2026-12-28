@@ -14,7 +14,7 @@ import pytest
 from alembic import command
 from alembic.config import Config
 from fastapi.testclient import TestClient
-from sqlalchemy import URL, create_engine, event, select, text
+from sqlalchemy import URL, create_engine, event, func, select, text
 from sqlalchemy.exc import IntegrityError, OperationalError
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import NullPool
@@ -369,3 +369,87 @@ def test_p2_staging_on_real_sql_server(sql_server):
         assert (
             session.scalar(select(RejectRecord).where(RejectRecord.run_id == rejected)).ordinal == 4
         )
+
+
+def test_p2_publication_lease_checkpoint_and_payment_facts_on_real_sql_server(sql_server):
+    from io import BytesIO
+
+    from app.modules.cases.models import Customer
+    from app.modules.ingestion.files import read_manifest
+    from app.modules.ingestion.models import FeedCheckpoint, FeedLease, PaymentFact
+    from app.modules.ingestion.publication import acquire_lease, publish_run
+    from app.modules.ingestion.staging import stage_file
+
+    migration(sql_server, "head")
+    root = PROJECT_ROOT / "contracts" / "feeds" / "fixtures"
+    sessions = sessionmaker(sql_server)
+    owner = fixture_id("service:p2-publication")
+    now = NOW.replace(tzinfo=None)
+    with sessions.begin() as session:
+        session.add(
+            Team(id=fixture_id("team:DEMO-T1"), code="DEMO-T1", created_at=now, updated_at=now)
+        )
+        session.add(
+            Customer(
+                id=fixture_id("customer:DEMO-C-001"),
+                source_system="SYNTHETIC",
+                external_customer_id="DEMO-C-001",
+                display_name="Synthetic Feed Customer",
+                preferred_language="en",
+            )
+        )
+
+    def manifest(stem):
+        with (root / f"{stem}.json").open("rb") as stream:
+            return read_manifest(stream)
+
+    with sessions.begin() as session:
+        afs = manifest("afs-golden")
+        afs_run = stage_file(
+            session,
+            ChangeContext(now, owner, uuid4()),
+            afs,
+            BytesIO((root / "afs-golden.csv").read_bytes()),
+            actual_name=afs.file_name,
+        )
+        token = acquire_lease(session, afs.feed_code, afs.source_system, owner, now)
+        assert publish_run(session, ChangeContext(now, owner, uuid4()), afs_run, token) == 1
+
+    with sessions.begin() as session:
+        payments = manifest("payment-golden")
+        payment_run = stage_file(
+            session,
+            ChangeContext(now, owner, uuid4()),
+            payments,
+            BytesIO((root / "payment-golden.csv").read_bytes()),
+            actual_name=payments.file_name,
+        )
+        token = acquire_lease(session, payments.feed_code, payments.source_system, owner, now)
+        assert publish_run(session, ChangeContext(now, owner, uuid4()), payment_run, token) == 3
+        assert (
+            session.scalar(
+                select(FeedCheckpoint.sequence_no).where(FeedCheckpoint.feed_code == "AFS_ACCOUNTS")
+            )
+            == 1
+        )
+        assert (
+            session.scalar(
+                select(FeedCheckpoint.sequence_no).where(
+                    FeedCheckpoint.feed_code == "PAYMENT_POSTINGS"
+                )
+            )
+            == 1
+        )
+        assert session.scalar(select(func.count()).select_from(PaymentFact)) == 3
+        assert (
+            session.scalar(
+                select(FeedLease.fencing_token).where(FeedLease.feed_code == "PAYMENT_POSTINGS")
+            )
+            == 1
+        )
+
+    with sessions.begin() as session:
+        with pytest.raises(ChangeConflict, match="held by another worker"):
+            acquire_lease(
+                session, "PAYMENT_POSTINGS", "DEMO_PAYMENTS", fixture_id("service:other"), now
+            )
