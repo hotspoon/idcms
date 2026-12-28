@@ -13,6 +13,10 @@ class FixtureRunRequest(BaseModel):
     fixture: FixtureName
 
 
+class ReplayRequest(FixtureRunRequest):
+    reason: str = Field(min_length=8, max_length=256)
+
+
 class FeedSummary(BaseModel):
     feed_code: str
     source_system: str

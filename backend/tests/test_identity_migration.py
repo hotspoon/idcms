@@ -89,9 +89,10 @@ def test_upgrade_idempotent_and_models_match(migrated: Connection) -> None:
         "feed_checkpoint",
         "feed_lease",
         "payment_fact",
+        "operation_key",
     }
     assert migrated.execute(text("SELECT version_num FROM alembic_version")).scalar_one() == (
-        "0006_publication"
+        "0007_operation_keys"
     )
 
 

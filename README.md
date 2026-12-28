@@ -131,7 +131,7 @@ uv run --locked --no-sync python -m app.modules.ingestion.cli --manifest ../cont
 
 Expected: golden exit 0, count 4 and source signed total AED 350.00; rejected exit 1 even though count and total match, because one row has invalid currency. Both report `published: false`. The repeated payment is counted in the source total, not yet deduplicated into payment facts. AFS fixture and typed Oracle row contracts are also included. JSON schemas are under `contracts/feeds/`.
 
-Revisions `0005_staging` and `0006_publication` add internal runs, staging, reject, preflight, feed lease, checkpoint and immutable payment-fact tables. Readiness requires `0006_publication` for an explicit persistent database. To upgrade a local synthetic file when ready, stop the API and run `make migrate PROFILE=offline` from the root. The migrations are additive and forward-only. The preflight CLI does not require a database or perform any migration. Verified AFS/payment publication is a trusted internal service exercised in disposable DB tests, not an exposed UI or publishing command.
+Revisions `0005_staging`, `0006_publication` and `0007_operation_keys` add internal runs, staging, reject, preflight, feed lease, checkpoint, immutable payment-fact and durable idempotency tables. Readiness requires `0007_operation_keys` for an explicit persistent database. To upgrade a local synthetic file when ready, stop the API and run `make migrate PROFILE=offline` from the root. The migrations are additive and forward-only. The preflight CLI does not require a database or perform any migration. Verified AFS/payment publication is a trusted internal service exercised in disposable DB tests. The protected Data operations API and UI use only committed synthetic fixtures.
 
 ```bash
 cd backend

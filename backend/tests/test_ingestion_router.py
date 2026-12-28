@@ -102,3 +102,47 @@ def test_operator_route_requires_role_and_idempotency_key(operator_app):
         json={"fixture": "afs-golden"},
     )
     assert missing.status_code == 428
+
+
+def test_operator_can_replay_reviewed_payment_fixture(operator_app):
+    client = operator_app
+    operator = login(client, "data-operator")
+    afs = client.post(
+        "/api/v1/feeds/AFS_ACCOUNTS/runs",
+        headers=operator | {"Idempotency-Key": "replay-afs-1"},
+        json={"fixture": "afs-golden"},
+    )
+    assert afs.status_code == 202
+    rejected = client.post(
+        "/api/v1/feeds/PAYMENT_POSTINGS/runs",
+        headers=operator | {"Idempotency-Key": "replay-payment-1"},
+        json={"fixture": "payment-rejected"},
+    )
+    assert rejected.status_code == 202
+    parent_id = rejected.json()["id"]
+    assert rejected.json()["state"] == "NEEDS_REVIEW"
+    replay = client.post(
+        f"/api/v1/job-runs/{parent_id}/replay",
+        headers=operator | {"Idempotency-Key": "replay-payment-correction-1"},
+        json={"fixture": "payment-golden", "reason": "Corrected synthetic payment row"},
+    )
+    assert replay.status_code == 202
+    assert replay.json()["state"] == "SUCCESS"
+
+
+def test_reused_idempotency_key_with_different_fixture_is_rejected(operator_app):
+    client = operator_app
+    operator = login(client, "data-operator")
+    headers = operator | {"Idempotency-Key": "same-operation-key"}
+    first = client.post(
+        "/api/v1/feeds/AFS_ACCOUNTS/runs",
+        headers=headers,
+        json={"fixture": "afs-golden"},
+    )
+    assert first.status_code == 202
+    second = client.post(
+        "/api/v1/feeds/PAYMENT_POSTINGS/runs",
+        headers=headers,
+        json={"fixture": "payment-golden"},
+    )
+    assert second.status_code == 409

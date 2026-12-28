@@ -179,3 +179,18 @@ class PaymentFact(Base):
     reverses_external_payment_id: Mapped[str | None] = mapped_column(Unicode(64))
     source_run_id: Mapped[UUID] = mapped_column(ForeignKey("job_run.id"))
     payload_hash: Mapped[str] = mapped_column(Unicode(64))
+
+
+class OperationKey(Base):
+    """Durable idempotency record for command-style operator actions."""
+
+    __tablename__ = "operation_key"
+    __table_args__ = (UniqueConstraint("actor_id", "operation", "key"),)
+
+    id: Mapped[UUID] = mapped_column(Uuid, primary_key=True)
+    actor_id: Mapped[UUID] = mapped_column(ForeignKey("app_user.id"))
+    operation: Mapped[str] = mapped_column(Unicode(64))
+    key: Mapped[str] = mapped_column(Unicode(128))
+    request_hash: Mapped[str] = mapped_column(Unicode(64))
+    run_id: Mapped[UUID | None] = mapped_column(ForeignKey("job_run.id"))
+    created_at: Mapped[datetime] = mapped_column(UTC_DATETIME)

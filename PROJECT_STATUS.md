@@ -68,10 +68,10 @@ User authorized continued phases and local commits (no push) on 2026-12-28.
 - [x] P2.1 — strict typed v1 source contracts, CSV header/size/hash check, bounded read-only CLI preflight and actual hashed synthetic examples.
 - [x] P2.2 — additive revision 0005_staging, trusted internal stage service, chunked candidate/reject persistence, preflight control totals, exact-manifest replay, reviewed correction lineage, rollback and masked audit, local tests.
 - [x] P2.3 — canonical AFS/payment publication with account and reversal-reference checks, identical/conflicting duplicate handling, feed leases with fencing tokens, contiguous checkpoints and atomic success transition.
-- [ ] P2.4 — protected data-operator API and UI, fixture runner, replay authorization, alerts and complete CLI orchestration. Protected run/feed API, allowlisted fixture trigger and role-gated UI are implemented in this slice; replay and alerts remain pending.
+- [ ] P2.4 — protected data-operator API and UI, fixture runner, replay authorization, alerts and complete CLI orchestration. Protected run/feed API, allowlisted fixture trigger, durable idempotency, reviewed replay and role-gated UI are implemented in this slice; alerts and complete orchestration remain pending.
 - [ ] P2.5 — genuine Oracle fake views/read-only grants and bound keyset tests, real MSSQL publication/concurrency gate.
 
-Changed: backend/app/modules/ingestion (contracts, files, preflight, CLI, models, staging, publication, protected operations router/schemas), migrations 0005_staging and 0006_publication, readiness/migration metadata tests, feed contract/staging/publication/operations tests, SQL Server staging test, frontend data-operations panel, generated OpenAPI, contracts/feeds JSON schemas and hashed fixtures, README and affected docs. No existing active database was migrated or seeded. See [P2 local evidence](docs/evidence/p2-file-staging.md).
+Changed: backend/app/modules/ingestion (contracts, files, preflight, CLI, models, staging, publication, protected operations router/schemas), migrations 0005_staging through 0007_operation_keys, readiness/migration metadata tests, feed contract/staging/publication/operations tests, SQL Server staging test, frontend data-operations panel, generated OpenAPI, contracts/feeds JSON schemas and hashed fixtures, README and affected docs. No existing active database was migrated or seeded. See [P2 local evidence](docs/evidence/p2-file-staging.md).
 
 Only format-valid candidates are staged; source counts include identical repeats. Verified AFS and payment runs now publish atomically from RECONCILING to SUCCESS, persist immutable payment facts, enforce account/reversal references, and advance a contiguous feed checkpoint under a database lease. ILREP/customer source adapters, cross-feed readiness, operator authorization and browser routes remain pending. No staging or publication route is exposed to browser clients. Correction review is an explicit trusted internal flag, not client authorization; future API must enforce role, idempotency and audited reason.
 
@@ -88,8 +88,8 @@ Git: attempted P1 documentation commit, failed because the workspace protects .g
 | `git diff --check` | PASS |
 | `cd frontend; npm run typecheck; npm test -- --run; npm run build; npm run lint` | PASS — 9 frontend tests, typecheck, Vite build and ESLint |
 | Manual browser walkthrough | PASS — user-confirmed login screen, role scope, case filters, detail, account history, session refresh/logout and health status |
-| `backend/.venv/Scripts/pytest.exe -q backend/tests` after P2.4 operations slice | PASS — 106 passed, 2 explicit SQL Server skips, 1 existing Starlette/httpx deprecation warning |
-| `backend/tests/test_ingestion_router.py` | PASS — data-operator authorization, idempotency-key requirement, fixture run and reconciliation reads |
+| `backend/.venv/Scripts/pytest.exe -q backend/tests` after P2.4 operations slice | PASS — 108 passed, 2 explicit SQL Server skips, 1 existing Starlette/httpx deprecation warning |
+| `backend/tests/test_ingestion_router.py` | PASS — data-operator authorization, durable idempotency, reviewed replay, fixture run and reconciliation reads |
 | `backend/.venv/Scripts/pytest.exe -q backend/tests/test_feed_publication.py` | PASS — atomic AFS/payment publication, deduplicated payment facts and checkpoint |
 | `backend/.venv/Scripts/pytest.exe -q backend/tests/test_identity_migration.py backend/tests/test_feed_contracts.py backend/tests/test_feed_staging.py backend/tests/test_feed_publication.py` | PASS — 63 tests |
 | `backend/.venv/Scripts/ruff.exe check backend/app/modules/ingestion backend/tests/test_feed_publication.py` | PASS |

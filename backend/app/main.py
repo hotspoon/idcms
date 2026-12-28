@@ -44,7 +44,7 @@ def create_app(
         required_revision = (
             None
             if test_engine is None and config.database_url == "sqlite+pysqlite:///:memory:"
-            else "0006_publication"
+            else "0007_operation_keys"
         )
         application.state.readiness_check = (
             readiness_check

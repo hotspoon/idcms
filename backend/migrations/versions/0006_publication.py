@@ -27,7 +27,9 @@ def upgrade() -> None:
         sa.Column("run_id", sa.Uuid(), nullable=True),
         sa.Column("updated_at", _utc(), nullable=False),
         sa.CheckConstraint("sequence_no >= 0", name=op.f("ck_feed_checkpoint_sequence")),
-        sa.ForeignKeyConstraint(["run_id"], ["job_run.id"], name=op.f("fk_feed_checkpoint_run_id_job_run")),
+        sa.ForeignKeyConstraint(
+            ["run_id"], ["job_run.id"], name=op.f("fk_feed_checkpoint_run_id_job_run")
+        ),
         sa.PrimaryKeyConstraint("feed_code", "source_system", name=op.f("pk_feed_checkpoint")),
     )
     op.create_table(
@@ -52,9 +54,13 @@ def upgrade() -> None:
         sa.Column("source_run_id", sa.Uuid(), nullable=False),
         sa.Column("payload_hash", sa.Unicode(64), nullable=False),
         sa.CheckConstraint("amount_signed_aed <> 0", name=op.f("ck_payment_fact_nonzero")),
-        sa.ForeignKeyConstraint(["source_run_id"], ["job_run.id"], name=op.f("fk_payment_fact_source_run_id_job_run")),
+        sa.ForeignKeyConstraint(
+            ["source_run_id"], ["job_run.id"], name=op.f("fk_payment_fact_source_run_id_job_run")
+        ),
         sa.PrimaryKeyConstraint("id", name=op.f("pk_payment_fact")),
-        sa.UniqueConstraint("source_system", "external_payment_id", name=op.f("uq_payment_fact_source_system")),
+        sa.UniqueConstraint(
+            "source_system", "external_payment_id", name=op.f("uq_payment_fact_source_system")
+        ),
     )
 
 
