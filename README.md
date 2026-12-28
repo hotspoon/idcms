@@ -148,6 +148,10 @@ uv run --locked --no-sync pytest -q tests/test_feed_contracts.py tests/test_feed
 
 AFS accounts and payment events publish atomically only after lease, reference, duplicate and contiguous-sequence checks. A `DATA_OPERATOR` can use the Data operations panel to inspect runs and trigger the allowlisted AFS/payment fixtures. Real SQL Server publication tests are opt-in via the existing manual workflow; customer/ILREP and Oracle source integration are still required. See [P2 evidence](docs/evidence/p2-file-staging.md).
 
+### P2.5 — Oracle reader contract
+
+The local tree includes a synthetic Oracle owner-view script at `contracts/oracle/fake_views.sql` and a read-only adapter that uses bound keyset queries for customer and ILREP extraction. Run its focused checks with `backend/.venv/bin/pytest -q backend/tests/test_oracle_reader.py backend/tests/test_feed_contracts.py`. This proves the SQL, bind and pagination contract with a fake DB-API connection. It does not replace the protected Oracle view/grant integration or the real SQL Server publication/concurrency gate, which remain not run until their runners are available.
+
 ## Reading order and authority
 | File | Purpose |
 |---|---|
