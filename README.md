@@ -1,5 +1,5 @@
 # IDCMS — Intelligent Debt Collection Management System
-**Enterprise portfolio project · P2 file preflight and staging in progress**
+**Enterprise portfolio project · P2 file ingestion and verified publication in progress**
 
 A single, original, synthetic banking collections system designed around the Senior Backend and Data Developer vacancy at Staffconnect (Dubai, UAE, reference SP074-464). This is a synthetic portfolio project with a P0 application scaffold, local identity/authentication, and P1.3 synthetic case reads, effective history and lifecycle services, not a real bank system or a claim of access to ICBS/AFS.
 
@@ -23,7 +23,7 @@ A single, original, synthetic banking collections system designed around the Sen
 | P5 | Scheduler, security, audit and KPI analytics |
 | P6 | Integration evidence, benchmarks and portfolio demo |
 
-Current implementation status: see [PROJECT_STATUS.md](PROJECT_STATUS.md). Detailed tasks and gates: [implementation plan](docs/09-implementation-plan.md). P0 and P1 acceptance gates have passed (final P1 SQL Server CI success user-confirmed); P2 file contracts and staging are locally implemented; publication and real P2 integration remain pending. P1.1 identity schema, P1.2 local authentication and P1.3a scoped case reads are locally tested; P1.3a browser case visibility was user-confirmed on 2026-12-27. P1.3b effective history and verified-snapshot lifecycle services are implemented and locally tested; the final P1.4 SQL Server integration workflow passed after the BIT equality fix (user-confirmed; final run metadata not supplied). See the actual [P0 evidence](docs/evidence/p0-local.md).
+Current implementation status: see [PROJECT_STATUS.md](PROJECT_STATUS.md). Detailed tasks and gates: [implementation plan](docs/09-implementation-plan.md). P0 and P1 acceptance gates have passed (final P1 SQL Server CI success user-confirmed); P2 file contracts, staging and local AFS/payment publication are implemented; operator API and real P2 integration remain pending. P1.1 identity schema, P1.2 local authentication and P1.3a scoped case reads are locally tested; P1.3a browser case visibility was user-confirmed on 2026-12-27. P1.3b effective history and verified-snapshot lifecycle services are implemented and locally tested; the final P1.4 SQL Server integration workflow passed after the BIT equality fix (user-confirmed; final run metadata not supplied). See the actual [P0 evidence](docs/evidence/p0-local.md).
 
 ## Run the P0 foundation locally
 
@@ -41,6 +41,8 @@ make build
 For this Mac, if the normal shell still selects Node 23, select the already installed Node 22 via mise or prepend its bin directory to PATH. No cloud credentials or containers are needed. Settings have safe defaults; optionally copy `.env.example` to `.env` if one does not already exist.
 
 Start both services with `make dev PROFILE=offline`, or run `make dev-api` and `make dev-web` in separate terminals. Visit **http://127.0.0.1:5173** and select **Check connection**. Stop the local services with Ctrl+C.
+
+On Windows PowerShell, use the repository-native wrapper because GNU Make is not included by default. Run `.make.ps1 setup`, then use `.make.ps1 dev-api` and `.make.ps1 dev-web` in separate terminals. PowerShell may require `Set-ExecutionPolicy -Scope Process Bypass` for the current terminal if script execution is disabled.
 
 ```bash
 curl -fsS http://127.0.0.1:8000/api/v1/health/live
@@ -127,14 +129,14 @@ uv run --locked --no-sync python -m app.modules.ingestion.cli --manifest ../cont
 
 Expected: golden exit 0, count 4 and source signed total AED 350.00; rejected exit 1 even though count and total match, because one row has invalid currency. Both report `published: false`. The repeated payment is counted in the source total, not yet deduplicated into payment facts. AFS fixture and typed Oracle row contracts are also included. JSON schemas are under `contracts/feeds/`.
 
-Revision `0005_staging` adds the internal run, staging, reject and preflight result tables. Readiness requires this revision for an explicit persistent database. To upgrade a local synthetic file when ready, stop the API and run `make migrate PROFILE=offline` from the root. The migration is additive and forward-only; take an approved snapshot first. The preflight CLI does not require a database or perform any migration. Staging is currently a trusted internal service exercised in disposable DB tests, not an exposed UI or publishing command.
+Revisions `0005_staging` and `0006_publication` add internal runs, staging, reject, preflight, feed lease, checkpoint and immutable payment-fact tables. Readiness requires `0006_publication` for an explicit persistent database. To upgrade a local synthetic file when ready, stop the API and run `make migrate PROFILE=offline` from the root. The migrations are additive and forward-only. The preflight CLI does not require a database or perform any migration. Verified AFS/payment publication is a trusted internal service exercised in disposable DB tests, not an exposed UI or publishing command.
 
 ```bash
 cd backend
 uv run --locked --no-sync pytest -q tests/test_feed_contracts.py tests/test_feed_staging.py tests/test_identity_migration.py
 ```
 
-No domain facts or checkpoint are published by this slice. Real SQL Server tests are opt-in via the existing manual workflow; real Oracle source integration is still required. See [P2 evidence](docs/evidence/p2-file-staging.md).
+AFS accounts and payment events publish atomically only after lease, reference, duplicate and contiguous-sequence checks. Real SQL Server publication tests are opt-in via the existing manual workflow; customer/ILREP and Oracle source integration are still required. See [P2 evidence](docs/evidence/p2-file-staging.md).
 
 ## Reading order and authority
 | File | Purpose |

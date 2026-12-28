@@ -64,6 +64,66 @@ function SystemStatus() {
   );
 }
 
+type LoginPageProps = {
+  username: string;
+  password: string;
+  busy: boolean;
+  error: string;
+  onUsernameChange: (value: string) => void;
+  onPasswordChange: (value: string) => void;
+  onSubmit: (event: FormEvent<HTMLFormElement>) => void;
+};
+
+function LoginPage({
+  username,
+  password,
+  busy,
+  error,
+  onUsernameChange,
+  onPasswordChange,
+  onSubmit,
+}: LoginPageProps) {
+  return (
+    <div className="auth-screen">
+      <div className="auth-panel">
+        <div className="auth-brand" aria-label="IDCMS">
+          <span className="brand-mark">ID</span>
+          <span>IDCMS</span>
+        </div>
+        <span className="eyebrow">Operations console</span>
+        <h1 id="login-heading">Sign in to IDCMS</h1>
+        <p>Use a synthetic identity created through the local provisioning command.</p>
+        <form onSubmit={onSubmit}>
+          <label htmlFor="username">Username</label>
+          <input
+            id="username"
+            name="username"
+            value={username}
+            onChange={event => onUsernameChange(event.target.value)}
+            autoComplete="username"
+            maxLength={64}
+            required
+          />
+          <label htmlFor="password">Password</label>
+          <input
+            id="password"
+            name="password"
+            type="password"
+            value={password}
+            onChange={event => onPasswordChange(event.target.value)}
+            autoComplete="current-password"
+            maxLength={128}
+            required
+          />
+          {error && <p className="notice" role="alert">{error}</p>}
+          <button disabled={busy} type="submit">{busy ? 'Signing in…' : 'Sign in'}</button>
+        </form>
+        <p className="auth-footnote">Synthetic local environment · No bank connection</p>
+      </div>
+    </div>
+  );
+}
+
 
 export function App() {
   const [session, setSession] = useState<LocalSession | null>(null);
@@ -136,6 +196,24 @@ export function App() {
     }
   }
 
+  if (initializing) {
+    return <div className="auth-screen" role="status">Checking session…</div>;
+  }
+
+  if (!session) {
+    return (
+      <LoginPage
+        username={username}
+        password={password}
+        busy={busy}
+        error={error}
+        onUsernameChange={setUsername}
+        onPasswordChange={setPassword}
+        onSubmit={login}
+      />
+    );
+  }
+
   return (
     <div className="app-shell">
       <aside className="sidebar" aria-label="Primary navigation">
@@ -155,7 +233,6 @@ export function App() {
         </header>
         <main>
           <div className="page-heading" id="overview"><span className="eyebrow">Portfolio operations</span><h1>Collection workspace</h1><p>Review authorized cases and monitor the local service boundary.</p></div>
-        {initializing ? <section aria-live="polite">Checking session…</section> : session ? (
           <section className="content-card" aria-labelledby="identity-heading">
             <div className="section-heading">
               <div>
@@ -171,21 +248,7 @@ export function App() {
             <button className="secondary" disabled={busy} onClick={renew}>Refresh session</button>
             {error && <p className="notice" role="alert">{error}</p>}
           </section>
-        ) : (
-          <section className="content-card signin" aria-labelledby="login-heading">
-            <h1 id="login-heading">Sign in to IDCMS</h1>
-            <p>Use a synthetic identity created through the local provisioning command.</p>
-            <form onSubmit={login}>
-              <label htmlFor="username">Username</label>
-              <input id="username" name="username" value={username} onChange={e => setUsername(e.target.value)} autoComplete="username" maxLength={64} required />
-              <label htmlFor="password">Password</label>
-              <input id="password" name="password" type="password" value={password} onChange={e => setPassword(e.target.value)} autoComplete="current-password" maxLength={128} required />
-              {error && <p className="notice" role="alert">{error}</p>}
-              <button disabled={busy} type="submit">{busy ? 'Signing in…' : 'Sign in'}</button>
-            </form>
-          </section>
-        )}
-        {session && session.actor.roles.some(role => ['COLLECTOR', 'TEAM_SUPERVISOR', 'AUDITOR'].includes(role)) && <div id="cases"><CaseQueue key={session.access} access={session.access} /></div>}
+        {session.actor.roles.some(role => ['COLLECTOR', 'TEAM_SUPERVISOR', 'AUDITOR'].includes(role)) && <div id="cases"><CaseQueue key={session.access} access={session.access} /></div>}
         <div id="status"><SystemStatus /></div>
       </main>
       </div>

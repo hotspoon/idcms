@@ -86,9 +86,12 @@ def test_upgrade_idempotent_and_models_match(migrated: Connection) -> None:
         "staging_row",
         "reject_record",
         "recon_result",
+        "feed_checkpoint",
+        "feed_lease",
+        "payment_fact",
     }
     assert migrated.execute(text("SELECT version_num FROM alembic_version")).scalar_one() == (
-        "0005_staging"
+        "0006_publication"
     )
 
 

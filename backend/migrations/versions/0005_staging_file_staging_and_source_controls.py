@@ -41,7 +41,8 @@ def upgrade() -> None:
         ),
         sa.Column("row_version", sa.BigInteger(), server_default="1", nullable=False),
         sa.CheckConstraint(
-            "state IN ('VALIDATING','RECONCILING','NEEDS_REVIEW')", name=op.f("ck_job_run_state")
+            "state IN ('VALIDATING','RECONCILING','PUBLISHING','SUCCESS','NEEDS_REVIEW','FAILED')",
+            name=op.f("ck_job_run_state"),
         ),
         sa.CheckConstraint("sequence_no >= 1", name=op.f("ck_job_run_sequence")),
         sa.ForeignKeyConstraint(
