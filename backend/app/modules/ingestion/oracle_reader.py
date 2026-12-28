@@ -31,6 +31,7 @@ ConnectionFactory = Callable[[], Connection]
 _CUSTOMER_FIRST_PAGE = """
 SELECT external_customer_id, source_revision, display_name, preferred_language, updated_at_utc
 FROM idcms_owner.v_customer_current
+WHERE updated_at_utc <= :snapshot_at
 ORDER BY updated_at_utc, external_customer_id, source_revision
 FETCH FIRST :batch_size ROWS ONLY
 """
@@ -38,10 +39,11 @@ FETCH FIRST :batch_size ROWS ONLY
 _CUSTOMER_AFTER_CURSOR = """
 SELECT external_customer_id, source_revision, display_name, preferred_language, updated_at_utc
 FROM idcms_owner.v_customer_current
-WHERE updated_at_utc > :last_updated_at
+WHERE updated_at_utc <= :snapshot_at
+  AND (updated_at_utc > :last_updated_at
    OR (updated_at_utc = :last_updated_at AND external_customer_id > :last_customer_id)
    OR (updated_at_utc = :last_updated_at AND external_customer_id = :last_customer_id
-       AND source_revision > :last_revision)
+       AND source_revision > :last_revision))
 ORDER BY updated_at_utc, external_customer_id, source_revision
 FETCH FIRST :batch_size ROWS ONLY
 """
@@ -50,7 +52,8 @@ _ILREP_FIRST_PAGE = """
 SELECT external_account_id, report_date, source_revision, oldest_unpaid_due_date,
        overdue_amount_aed, outstanding_amount_aed, currency, updated_at_utc
 FROM idcms_owner.v_ilrep_current
-ORDER BY updated_at_utc, external_account_id, source_revision
+WHERE updated_at_utc <= :snapshot_at
+ORDER BY updated_at_utc, external_account_id, report_date, source_revision
 FETCH FIRST :batch_size ROWS ONLY
 """
 
@@ -58,11 +61,14 @@ _ILREP_AFTER_CURSOR = """
 SELECT external_account_id, report_date, source_revision, oldest_unpaid_due_date,
        overdue_amount_aed, outstanding_amount_aed, currency, updated_at_utc
 FROM idcms_owner.v_ilrep_current
-WHERE updated_at_utc > :last_updated_at
+WHERE updated_at_utc <= :snapshot_at
+  AND (updated_at_utc > :last_updated_at
    OR (updated_at_utc = :last_updated_at AND external_account_id > :last_account_id)
    OR (updated_at_utc = :last_updated_at AND external_account_id = :last_account_id
-       AND source_revision > :last_revision)
-ORDER BY updated_at_utc, external_account_id, source_revision
+       AND report_date > :last_report_date)
+   OR (updated_at_utc = :last_updated_at AND external_account_id = :last_account_id
+       AND report_date = :last_report_date AND source_revision > :last_revision))
+ORDER BY updated_at_utc, external_account_id, report_date, source_revision
 FETCH FIRST :batch_size ROWS ONLY
 """
 
@@ -72,8 +78,9 @@ def _read_pages(
     first_statement: str,
     after_statement: str,
     model: type[CustomerRow] | type[IlrepRow],
-    key_name: str,
-    key_attribute: str,
+    key_parameters: tuple[str, ...],
+    key_attributes: tuple[str, ...],
+    snapshot_at: datetime,
     batch_size: int,
 ) -> Iterator[CustomerRow | IlrepRow]:
     if batch_size < 1 or batch_size > 10_000:
@@ -81,7 +88,7 @@ def _read_pages(
     connection = factory()
     cursor = connection.cursor()
     statement = first_statement
-    parameters: dict[str, object] = {"batch_size": batch_size}
+    parameters: dict[str, object] = {"batch_size": batch_size, "snapshot_at": snapshot_at}
     try:
         while True:
             cursor.execute(statement, parameters)
@@ -94,9 +101,12 @@ def _read_pages(
             last = model.model_validate(_canonicalize(dict(rows[-1])))
             parameters = {
                 "last_updated_at": last.updated_at_utc,
-                f"last_{key_name}": getattr(last, key_attribute),
-                "last_revision": last.source_revision,
+                **{
+                    parameter: getattr(last, attribute)
+                    for parameter, attribute in zip(key_parameters, key_attributes, strict=True)
+                },
                 "batch_size": batch_size,
+                "snapshot_at": snapshot_at,
             }
             statement = after_statement
     finally:
@@ -121,7 +131,9 @@ def _canonicalize(raw: dict[str, object]) -> dict[str, object]:
     return result
 
 
-def read_customers(factory: ConnectionFactory, *, batch_size: int = 500) -> Iterator[CustomerRow]:
+def read_customers(
+    factory: ConnectionFactory, *, snapshot_at: datetime, batch_size: int = 500
+) -> Iterator[CustomerRow]:
     """Read customers in deterministic keyset order using only the owner view."""
 
     yield from _read_pages(
@@ -129,13 +141,16 @@ def read_customers(factory: ConnectionFactory, *, batch_size: int = 500) -> Iter
         _CUSTOMER_FIRST_PAGE,
         _CUSTOMER_AFTER_CURSOR,
         CustomerRow,
-        "customer_id",
-        "external_customer_id",
+        ("last_customer_id", "last_revision"),
+        ("external_customer_id", "source_revision"),
+        snapshot_at,
         batch_size,
     )
 
 
-def read_ilrep(factory: ConnectionFactory, *, batch_size: int = 500) -> Iterator[IlrepRow]:
+def read_ilrep(
+    factory: ConnectionFactory, *, snapshot_at: datetime, batch_size: int = 500
+) -> Iterator[IlrepRow]:
     """Read ILREP rows in deterministic keyset order using only the owner view."""
 
     yield from _read_pages(
@@ -143,14 +158,16 @@ def read_ilrep(factory: ConnectionFactory, *, batch_size: int = 500) -> Iterator
         _ILREP_FIRST_PAGE,
         _ILREP_AFTER_CURSOR,
         IlrepRow,
-        "account_id",
-        "external_account_id",
+        ("last_account_id", "last_report_date", "last_revision"),
+        ("external_account_id", "report_date", "source_revision"),
+        snapshot_at,
         batch_size,
     )
 
 
-def cursor_key(row: CustomerRow | IlrepRow) -> tuple[datetime, str, int]:
+def cursor_key(row: CustomerRow | IlrepRow) -> tuple[object, ...]:
     """Return the persisted cursor tuple for checkpointing or diagnostics."""
 
-    key = row.external_customer_id if isinstance(row, CustomerRow) else row.external_account_id
-    return row.updated_at_utc, key, row.source_revision
+    if isinstance(row, CustomerRow):
+        return row.updated_at_utc, row.external_customer_id, row.source_revision
+    return row.updated_at_utc, row.external_account_id, row.report_date, row.source_revision

@@ -69,7 +69,7 @@ User authorized continued phases and local commits (no push) on 2026-12-28.
 - [x] P2.2 — additive revision 0005_staging, trusted internal stage service, chunked candidate/reject persistence, preflight control totals, exact-manifest replay, reviewed correction lineage, rollback and masked audit, local tests.
 - [x] P2.3 — canonical AFS/payment publication with account and reversal-reference checks, identical/conflicting duplicate handling, feed leases with fencing tokens, contiguous checkpoints and atomic success transition.
 - [x] P2.4 — protected data-operator API and UI, allowlisted fixture runner, durable idempotency, reviewed replay, operational alerts and local CLI orchestration.
-- [x] P2.5 local contract slice — synthetic Oracle owner-view DDL with SELECT-only grants, bound keyset readers for customer/ILREP, DB-API date/decimal normalization, and fake-view pagination/error tests.
+- [x] P2.5 local contract slice — synthetic Oracle owner-view DDL with SELECT-only grants, bound keyset readers for customer/ILREP, explicit high-water snapshot boundary, DB-API date/decimal normalization, and fake-view pagination/error tests.
 - [ ] P2.5 integration gate — protected Oracle instance and real MSSQL publication/concurrency runner. SQL Server publication/lease integration test and refreshed workflow are prepared but NOT RUN without an x86-64 SQL Server runner. Oracle instance/grant test remains NOT RUN.
 
 Changed: backend/app/modules/ingestion (contracts, files, preflight, CLI, models, staging, publication, Oracle reader, protected operations router/schemas), migrations 0005_staging through 0008_operational_alerts, feed contract/staging/publication/operations/Oracle reader tests, frontend data-operations panel, generated OpenAPI, contracts/feeds JSON schemas and hashed fixtures, synthetic Oracle view/grant script, README and affected docs. No existing active database was migrated or seeded. See [P2 local evidence](docs/evidence/p2-file-staging.md) and [Oracle reader evidence](docs/evidence/p2-oracle-reader.md).
@@ -93,6 +93,7 @@ Git: attempted P1 documentation commit, failed because the workspace protects .g
 | `backend/.venv/Scripts/pytest.exe -q backend/tests` after P2.4 operations slice | PASS — 108 passed, 2 explicit SQL Server skips, 1 existing Starlette/httpx deprecation warning |
 | `backend/.venv/bin/pytest -q backend/tests/test_oracle_reader.py backend/tests/test_feed_contracts.py` | PASS — 42 passed |
 | `backend/.venv/bin/ruff check` and `ruff format --check` for Oracle reader slice | PASS |
+| Oracle reader snapshot-boundary and ILREP tie-breaker regression | PASS — 4 tests |
 | Synthetic Oracle instance/grant integration | NOT_RUN — no Oracle instance or credentials enabled |
 | Synthetic ingestion prerequisite seed | PASS — deterministic `DEMO-C-001` customer and `DEMO-T1` team provisioned idempotently |
 | `backend/.venv/Scripts/python.exe -m app.modules.ingestion.cli --run-fixture afs-golden --actor-username data-operator` | PASS — local stage and publish orchestration returned `SUCCESS` |
