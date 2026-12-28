@@ -5,7 +5,8 @@ from uuid import uuid4
 
 from alembic import command
 from alembic.config import Config
-from sqlalchemy import create_engine, select
+from sqlalchemy import create_engine, select, true
+from sqlalchemy.dialects import mssql
 from sqlalchemy.orm import sessionmaker
 
 from app.core.config import PROJECT_ROOT
@@ -16,6 +17,16 @@ from app.modules.ingestion.files import read_manifest
 from app.modules.ingestion.models import FeedCheckpoint, PaymentFact
 from app.modules.ingestion.publication import acquire_lease, publish_run
 from app.modules.ingestion.staging import stage_file
+
+
+def test_publication_team_query_uses_mssql_bit_equality():
+    statement = str(
+        select(Team)
+        .where(Team.code == "DEMO-T1", Team.enabled == true())
+        .compile(dialect=mssql.dialect())
+    )
+    assert "team.enabled = 1" in statement
+    assert " IS 1" not in statement
 
 
 def test_verified_payment_publication_is_atomic_and_idempotent(tmp_path: Path):

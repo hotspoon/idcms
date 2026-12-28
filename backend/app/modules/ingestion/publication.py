@@ -5,7 +5,7 @@ from dataclasses import replace
 from datetime import timedelta
 from uuid import UUID, uuid4
 
-from sqlalchemy import select
+from sqlalchemy import select, true
 from sqlalchemy.orm import Session
 
 from app.modules.cases.changes import ChangeConflict, ChangeContext, record_change
@@ -76,7 +76,7 @@ def _publish_afs(session: Session, run: JobRun, rows: list[StagingRow], ctx: Cha
             select(Customer).where(Customer.external_customer_id == payload["external_customer_id"])
         )
         team = session.scalar(
-            select(Team).where(Team.code == payload["team_code"], Team.enabled.is_(True))
+            select(Team).where(Team.code == payload["team_code"], Team.enabled == true())
         )
         if customer is None or team is None:
             raise ChangeConflict("Account reference is unresolved")
