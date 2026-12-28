@@ -22,6 +22,7 @@ USERS: dict[str, tuple[RoleCode, str | None]] = {
     "collector-b": (RoleCode.COLLECTOR, "TEAM-B"),
     "supervisor-a": (RoleCode.TEAM_SUPERVISOR, "TEAM-A"),
     "auditor": (RoleCode.AUDITOR, None),
+    "data-operator": (RoleCode.DATA_OPERATOR, None),
     "platform-admin": (RoleCode.PLATFORM_ADMIN, None),
 }
 

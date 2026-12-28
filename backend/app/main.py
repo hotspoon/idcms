@@ -19,6 +19,7 @@ from app.core.errors import problem, problem_response
 from app.modules.cases.router import router as cases_router
 from app.modules.identity.router import router as identity_router
 from app.modules.identity.service import AuthService, utc_now
+from app.modules.ingestion.router import router as ingestion_router
 
 
 class Health(BaseModel):
@@ -38,7 +39,8 @@ def create_app(
         if test_engine is not None and config.app_env != "test":
             raise ValueError("Engine injection is restricted to explicit test mode")
         engine = test_engine if test_engine is not None else build_engine(config)
-        application.state.auth_service = AuthService(sessionmaker(engine), clock)
+        application.state.db_sessions = sessionmaker(engine)
+        application.state.auth_service = AuthService(application.state.db_sessions, clock)
         required_revision = (
             None
             if test_engine is None and config.database_url == "sqlite+pysqlite:///:memory:"
@@ -106,6 +108,7 @@ def create_app(
 
     application.include_router(identity_router)
     application.include_router(cases_router)
+    application.include_router(ingestion_router)
 
     @application.get("/api/v1/health/live", response_model=Health)
     def live() -> Health:

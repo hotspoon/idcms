@@ -23,7 +23,7 @@ A single, original, synthetic banking collections system designed around the Sen
 | P5 | Scheduler, security, audit and KPI analytics |
 | P6 | Integration evidence, benchmarks and portfolio demo |
 
-Current implementation status: see [PROJECT_STATUS.md](PROJECT_STATUS.md). Detailed tasks and gates: [implementation plan](docs/09-implementation-plan.md). P0 and P1 acceptance gates have passed (final P1 SQL Server CI success user-confirmed); P2 file contracts, staging and local AFS/payment publication are implemented; operator API and real P2 integration remain pending. P1.1 identity schema, P1.2 local authentication and P1.3a scoped case reads are locally tested; P1.3a browser case visibility was user-confirmed on 2026-12-27. P1.3b effective history and verified-snapshot lifecycle services are implemented and locally tested; the final P1.4 SQL Server integration workflow passed after the BIT equality fix (user-confirmed; final run metadata not supplied). See the actual [P0 evidence](docs/evidence/p0-local.md).
+Current implementation status: see [PROJECT_STATUS.md](PROJECT_STATUS.md). Detailed tasks and gates: [implementation plan](docs/09-implementation-plan.md). P0 and P1 acceptance gates have passed (final P1 SQL Server CI success user-confirmed); P2 file contracts, staging, local AFS/payment publication and a protected data-operations slice are implemented; replay authorization, alerts and real P2 integration remain pending. P1.1 identity schema, P1.2 local authentication and P1.3a scoped case reads are locally tested; P1.3a browser case visibility was user-confirmed on 2026-12-27. P1.3b effective history and verified-snapshot lifecycle services are implemented and locally tested; the final P1.4 SQL Server integration workflow passed after the BIT equality fix (user-confirmed; final run metadata not supplied). See the actual [P0 evidence](docs/evidence/p0-local.md).
 
 ## Run the P0 foundation locally
 
@@ -62,6 +62,8 @@ make migrate PROFILE=offline
 make seed-identity USERNAME=collector-a
 DATABASE_URL=sqlite+pysqlite:///data/idcms.sqlite make dev PROFILE=offline
 ```
+
+For the protected data-operations screen, also seed `data-operator` with the same command. The data operator can inspect job runs and trigger only the three committed synthetic fixtures. The server still enforces the role and allowlist.
 
 The explicit seed command prompts for a unique synthetic password (12–128 characters, no echo); re-running for an existing identity changes nothing. Additional fixture usernames: collector-b (TEAM-B), supervisor-a (TEAM-A), auditor, platform-admin. Create each only when needed using the same command. No default passwords are shipped; never reuse real credentials. Use the selected username and password at http://127.0.0.1:5173. The UI displays server-derived roles and team membership count, and supports session refresh/sign-out. It also retains the system status check.
 
@@ -136,7 +138,7 @@ cd backend
 uv run --locked --no-sync pytest -q tests/test_feed_contracts.py tests/test_feed_staging.py tests/test_identity_migration.py
 ```
 
-AFS accounts and payment events publish atomically only after lease, reference, duplicate and contiguous-sequence checks. Real SQL Server publication tests are opt-in via the existing manual workflow; customer/ILREP and Oracle source integration are still required. See [P2 evidence](docs/evidence/p2-file-staging.md).
+AFS accounts and payment events publish atomically only after lease, reference, duplicate and contiguous-sequence checks. A `DATA_OPERATOR` can use the Data operations panel to inspect runs and trigger the allowlisted AFS/payment fixtures. Real SQL Server publication tests are opt-in via the existing manual workflow; customer/ILREP and Oracle source integration are still required. See [P2 evidence](docs/evidence/p2-file-staging.md).
 
 ## Reading order and authority
 | File | Purpose |

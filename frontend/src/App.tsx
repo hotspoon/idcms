@@ -3,6 +3,7 @@ import type { FormEvent } from 'react';
 import { AuthError, resume, signIn, signOut } from './auth';
 import type { LocalSession } from './auth';
 import { CaseQueue } from './CaseQueue';
+import { DataOperations } from './DataOperations';
 import { checkHealth } from './health';
 import type { HealthResult } from './health';
 
@@ -222,6 +223,7 @@ export function App() {
         <nav>
           <a className="nav-item active" href="#overview">Overview</a>
           <a className="nav-item" href="#cases">Collection cases</a>
+          {session.actor.roles.includes('DATA_OPERATOR') && <a className="nav-item" href="#operations">Data operations</a>}
           <a className="nav-item" href="#status">System status</a>
         </nav>
         <div className="sidebar-footer">Synthetic environment<br /><strong>Local development</strong></div>
@@ -249,6 +251,7 @@ export function App() {
             {error && <p className="notice" role="alert">{error}</p>}
           </section>
         {session.actor.roles.some(role => ['COLLECTOR', 'TEAM_SUPERVISOR', 'AUDITOR'].includes(role)) && <div id="cases"><CaseQueue key={session.access} access={session.access} /></div>}
+        {session.actor.roles.includes('DATA_OPERATOR') && <DataOperations access={session.access} />}
         <div id="status"><SystemStatus /></div>
       </main>
       </div>
