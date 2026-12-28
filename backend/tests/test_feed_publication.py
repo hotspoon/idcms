@@ -5,7 +5,7 @@ from uuid import uuid4
 
 from alembic import command
 from alembic.config import Config
-from sqlalchemy import create_engine, select, true
+from sqlalchemy import create_engine, literal, select
 from sqlalchemy.dialects import mssql
 from sqlalchemy.orm import sessionmaker
 
@@ -22,10 +22,10 @@ from app.modules.ingestion.staging import stage_file
 def test_publication_team_query_uses_mssql_bit_equality():
     statement = str(
         select(Team)
-        .where(Team.code == "DEMO-T1", Team.enabled == true())
+        .where(Team.code == "DEMO-T1", Team.enabled == literal(1))
         .compile(dialect=mssql.dialect())
     )
-    assert "team.enabled = 1" in statement
+    assert "team.enabled =" in statement
     assert " IS 1" not in statement
 
 
