@@ -1,17 +1,17 @@
 # Project status
 
-Last updated: 2026-12-27
-Current phase: P1 — Identity, SQL schema and cases
-Status: IN_PROGRESS
-Next slice: P1.4 — actual SQL Server gate failed twice at case-list read; BIT syntax fix prepared, rerun required
+Last updated: 2026-12-28
+Current phase: P2 — Data engineering
+Status: IN_PROGRESS (local file contracts and staging implemented; publication/integration pending)
+Next slice: P2.3 — reference/duplicate reconciliation, leases, atomic publication and watermarks
 
 ## Phase progress
 
 | Phase | Status | Next evidence |
 |---|---|---|
 | P0 | PASSED | Local locks, 15 backend + 2 frontend tests, lint/typecheck/build and user-confirmed browser health |
-| P1 | IN_PROGRESS | P1.1–P1.3 local implementation and checks passed; P1.4 actual SQL Server startup/migration/seed passed, gate failed at scoped case list; rerun pending |
-| P2 | NOT_STARTED | Pipeline/reconciliation and actual Oracle view/grant tests |
+| P1 | PASSED | P1.1–P1.3 local checks passed; offline CI #8 and manual real SQL Server gate succeeded on the BIT equality fix (user-confirmed); final run metadata not supplied |
+| P2 | IN_PROGRESS | P2.1–P2.2 local contracts and staging passed; final reconciliation, publication, API/UI and actual Oracle/MSSQL evidence pending |
 | P3 | NOT_STARTED | Rule approval and allocation concurrency tests |
 | P4 | NOT_STARTED | PTP/reversal and approval workflow tests |
 | P5 | NOT_STARTED | DB security, scheduler and golden KPI tests |
@@ -19,15 +19,15 @@ Next slice: P1.4 — actual SQL Server gate failed twice at case-list read; BIT 
 
 ## Requirement evidence
 
-All requirement IDs are defined in docs/01-requirements.md. P0 and P1.1–P1.3 establish partial evidence only; no full requirement is passed. See [P0 local evidence](docs/evidence/p0-local.md).
+All requirement IDs are defined in docs/01-requirements.md. P0 and P1 establish partial requirement evidence; P1 phase acceptance is distinct from full-project requirement completion. See [P0 local evidence](docs/evidence/p0-local.md).
 
 | Requirement | Status | Evidence |
 |---|---|---|
-| F01 | IN_PROGRESS | Argon2id, opaque sessions, /me and scoped case list/detail/history local checks; MSSQL gate pending |
+| F01 | IN_PROGRESS | Argon2id, opaque sessions, /me and scoped case list/detail/history local checks; P1 MSSQL gate passed (user-confirmed); later protected endpoints pending |
 | F02 | IN_PROGRESS | Synthetic customer/account/snapshot, masked scoped reads and as-of history, verified snapshot lifecycle; contact notes pending |
-| F03 | NOT_STARTED | — |
-| F04 | NOT_STARTED | — |
-| F05 | NOT_STARTED | — |
+| F03 | IN_PROGRESS | Fictional customer/ILREP typed contracts; real Oracle integration NOT_RUN |
+| F04 | IN_PROGRESS | Strict AFS/payment manifest and CSV, source controls and durable staging; payment facts and reference/reversal reconciliation pending |
+| F05 | IN_PROGRESS | Durable preflight runs, masked rejects, reviewed replay linkage and staging rollback; publication/watermark/lease orchestration pending |
 | F06 | NOT_STARTED | — |
 | F07 | NOT_STARTED | — |
 | F08 | NOT_STARTED | — |
@@ -36,25 +36,53 @@ All requirement IDs are defined in docs/01-requirements.md. P0 and P1.1–P1.3 e
 | F11 | NOT_STARTED | — |
 | F12 | NOT_STARTED | — |
 | F13 | IN_PROGRESS | Auth, seed, case read/change audit and effective history; DB permissions/integrity pending |
-| F14 | IN_PROGRESS | Identity, case and history schema migrations plus T-SQL preview; actual migrations reached successfully; full SQL Server gate incomplete |
+| F14 | IN_PROGRESS | Identity, case and history schema migrations plus T-SQL preview; real MSSQL P1 migration/test gate passed (user-confirmed); tuning and stored procedures pending |
 | F15 | NOT_STARTED | — |
-| F16 | NOT_STARTED | — |
+| F16 | IN_PROGRESS | Read-only preflight CLI and generated feed JSON schemas; run API/UI/scheduler pending |
 | F17 | NOT_STARTED | — |
 | F18 | NOT_STARTED | — |
 | F19 | NOT_STARTED | — |
 | F20 | NOT_STARTED | — |
 | N01 | IN_PROGRESS | Native ARM64 lock/install consistency, ASGI/SQLite and user-confirmed UI health |
-| N02 | IN_PROGRESS | x86-64 SQL Server Developer 16.0.4335.5 started; two gates failed on case-list HTTP 503; second captured SQLSTATE 42000/native 102; rerun pending |
-| N03 | IN_PROGRESS | Offline FK/unique/check constraint tests; canonical transactional proof pending |
+| N02 | IN_PROGRESS | real SQL Server x86-64 CI gate passed (user-confirmed); Oracle integration pending P2 |
+| N03 | IN_PROGRESS | Offline constraints and P1 canonical MSSQL constraint/concurrency/rollback gate passed (user-confirmed); later business transactions pending |
 | N04 | IN_PROGRESS | Local auth deny tests, CSRF and redaction tests; broader security gate pending |
 | N05 | NOT_STARTED | — |
 | N06 | IN_PROGRESS | Minimal readiness/failure signal and UI check; structured logging/jobs later |
 | N07 | IN_PROGRESS | README setup commands, placeholder settings; recovery later |
-| N08 | IN_PROGRESS | Offline GitHub Actions PASS (user-reported run #6, commit 0b18a4b); SQL Server CI failed twice at case-list read (user-reported); BIT syntax fix awaiting rerun |
+| N08 | IN_PROGRESS | Offline GitHub Actions #8 and manual SQL Server P1 integration passed (user-confirmed); later Oracle/performance gates pending |
 | N09 | NOT_STARTED | — |
 | N10 | IN_PROGRESS | Versioned health/auth/me/case/history routes and updated OpenAPI; feed/rule contracts later |
 
-## Current slice and decisions
+## P2 current slice and decisions
+
+User authorized continued phases and local commits (no push) on 2026-12-28.
+
+- [x] P2.1 — strict typed v1 source contracts, CSV header/size/hash check, bounded read-only CLI preflight and actual hashed synthetic examples.
+- [x] P2.2 — additive revision 0005_staging, trusted internal stage service, chunked candidate/reject persistence, preflight control totals, exact-manifest replay, reviewed correction lineage, rollback and masked audit, local tests.
+- [ ] P2.3 — canonical cross-feed source mapping, duplicate/revision/reference validation and reversals, feed-level durable lease/heartbeat/fencing, controls and atomic complete-window publication/checkpoints with P1 lifecycle.
+- [ ] P2.4 — protected data-operator API and UI, fixture runner, replay authorization, alerts and complete CLI orchestration.
+- [ ] P2.5 — genuine Oracle fake views/read-only grants and bound keyset tests, real MSSQL publication/concurrency gate.
+
+Changed: backend/app/modules/ingestion (contracts, files, preflight, CLI, models, staging), migration 0005_staging, readiness/migration metadata tests, feed contract/staging tests, SQL Server staging test, contracts/feeds JSON schemas and hashed fixtures, README and affected docs. No existing active database was migrated or seeded. See [P2 local evidence](docs/evidence/p2-file-staging.md).
+
+Only format-valid candidates are staged; source counts include identical repeats. A preflight pass is not final reconciliation; no payment, customer, account, loan snapshot or watermark publication is implemented. RECONCILING runs are pending and unavailable to domain jobs. The current unique run key and pending-window index prevent duplicate committed staging and competing pending windows; full lease/fencing, race retry and cross-feed readiness remain required. No staging route is exposed to browser clients. Correction review is an explicit trusted internal flag, not client authorization; future API must enforce role, idempotency and audited reason.
+
+Git: attempted P1 documentation commit, failed because the workspace protects .git/index.lock (Operation not permitted). Prior changes retained. No push.
+
+## P2 checks actually run
+
+| Check | Result |
+|---|---|
+| `backend/.venv/bin/pytest -q` (from backend using .venv/bin/pytest) | PASS — 103 passed, 2 explicit SQL Server skips, 1 existing TestClient warning |
+| Ruff check and format check | PASS — 49 files formatted |
+| Alembic metadata/upgrade, forward-only and MSSQL DDL preview | PASS locally; real SQL Server P2 NOT_RUN |
+| CLI golden payment / rejected payment / AFS | PASS / expected rejection (exit 1) / PASS; all unpublished |
+| `git diff --check` | PASS |
+| Real Oracle integration | NOT_RUN — required before phase acceptance |
+| Frontend tests | NOT_RUN this session; no frontend/API contract changes |
+
+## P1 completed slice and decisions
 
 P0 local gate passed; see [P0 evidence](docs/evidence/p0-local.md).
 - [x] P1.1 — local identity foundation: Alembic revision 0001, five identity tables, explicit offline persistent DB, migration and constraint tests.
@@ -62,7 +90,7 @@ P0 local gate passed; see [P0 evidence](docs/evidence/p0-local.md).
 - [x] P1.3 — customer/account/team history, scoped cases and audit abstraction; local automated gate passed.
   - [x] P1.3a — case schema, synthetic seed, scoped read API and queue UI; automated local checks passed and browser case visibility user-confirmed.
   - [x] P1.3b — effective history, verified-snapshot lifecycle transitions, read UI/API and audit of changes; automated checks passed. New history UI browser NOT_RUN (user requested agent-run tests).
-- [ ] P1.4 — genuine x86-64 SQL Server integration and P1 gate. Workflow and integration test implemented; real CI execution required.
+- [x] P1.4 — genuine x86-64 SQL Server integration and P1 gate passed (user-confirmed after commit 25ef122).
 
 Scope: P1.3 F01, F02, F13, F14, N03, N04, N10 (partial). Synthetic case reads and trusted internal verified-snapshot/history change services; no public mutations or live ingestion, money movement or banking integration. Revision 0004_history required for persistent readiness. ADR 013 remains the session design; ADR 014 governs case/history behavior.
 
@@ -101,37 +129,36 @@ See [P1.3b evidence](docs/evidence/p1-history-lifecycle.md), [P1.3a evidence](do
 | Check | Result |
 |---|---|
 | Backend regression | PASS — 60 tests, 1 SQL Server gate explicitly skipped, 1 pre-existing deprecation warning |
-| Alembic upgrade/metadata, readiness, preview | PASS — disposable SQLite + preview; SQL Server actual NOT_RUN |
+| Alembic upgrade/metadata, readiness, preview | PASS — disposable SQLite + preview; real SQL Server P1 gate passed (user-confirmed) |
 | Argon2id auth/refresh/expiry, CSRF, revocation, scope and audit correlation | PASS |
 | Ruff lint and format | PASS — installed locked environment; uv cache blocked in agent sandbox, direct .venv tools used |
 | Frontend regression | PASS — 9 tests, ESLint, typecheck, Vite build |
 | Actual browser login/cookie flow | PASS — user-reported P1.2 checks; P1.3a case visibility PASS — user-reported; not independently run by agent |
-| Scoped case reads, pagination, cross-team and assignment revocation, filtered unique constraints | PASS — disposable SQLite; SQL Server actual NOT_RUN |
+| Scoped case reads, pagination, cross-team and assignment revocation, filtered unique constraints | PASS — disposable SQLite; real SQL Server P1 gate passed (user-confirmed) |
 | Targeted source/lock secret pattern and diff checks | PASS (not a comprehensive scanner) |
 | Prior P1.3a commit/push | PASS — verified local HEAD and origin/main at c2170a5 before P1.3b edits |
-| P1.3b history, lifecycle, rollback, replay and migration baseline | PASS — disposable SQLite and ASGI; real SQL Server NOT_RUN |
+| P1.3b history, lifecycle, rollback, replay and migration baseline | PASS — disposable SQLite and ASGI; real SQL Server P1 gate passed (user-confirmed) |
 | P1.3b history browser | NOT_RUN — frontend client regression and production build passed |
 | Prior P1.3b Git commit/push | PASS — verified local HEAD/origin/main at a1e449f before P1.4 |
 | P1.4 workflow YAML and shell syntax | PASS — local static validation |
 | P1.4 Git commit/push | PASS — local HEAD and origin/main at 0b18a4b |
 | GitHub offline unit workflow | PASS — user-reported run #6 (52067791011), 35s; Node 20 action deprecation warning, non-failing |
-| Actual SQL Server CI | FAILED — user-reported SQL Server Developer 16.0.4335.5; migrations, seed, readiness and login reached successfully; case list returned 503 |
-| Case query compatibility fix | PASS locally — nullable assignment LEFT JOIN, T-SQL compilation regression and CI SQLSTATE/native-code diagnostics; actual rerun pending |
+| First actual SQL Server CI | FAILED — user-reported SQL Server Developer 16.0.4335.5; migrations, seed, readiness and login reached successfully; case list returned 503 |
+| Case query compatibility fix | PASS locally — nullable assignment LEFT JOIN, T-SQL compilation regression and CI SQLSTATE/native-code diagnostics; second run still failed |
 | Case query fix git commit/push | PASS — verified HEAD/origin/main at de0c5fb; second real gate still failed |
 | Second real SQL Server gate (de0c5fb) | FAILED — collector-a case list; SELECT SQLSTATE 42000/native 102 |
-| Active-team BIT equality fix | PASS locally — T-SQL compilation regression and 60 backend tests; actual rerun pending |
-| BIT equality fix commit/push | BLOCKED — git add exit 128, .git/index.lock Operation not permitted |
-| Final P1 integration acceptance | NOT_RUN — P1.4 |
+| Active-team BIT equality fix | PASS locally — T-SQL compilation regression and 60 backend tests; final real gate passed (user-confirmed) |
+| BIT equality fix commit/push | PASS — verified local HEAD/origin/main at 25ef122 |
+| Offline unit workflow #8 | PASS — user-confirmed |
+| Final P1 integration acceptance | PASS — manual SQL Server workflow success user-confirmed after BIT fix; run URL, checked-out SHA and final runtime metadata not independently verified |
 
 ## Open risks and limitations
 
-- P1.2 local checks do not demonstrate real SQL Server constraints or concurrent transactions. Audit DB permissions / external integrity verification remain P5.
+- P1 real SQL Server gate passed by user report; production-style DB permissions and external audit integrity verification remain P5. Final run URL/version/image ID not supplied; prior failed-run metadata is not evidence for the final run.
 - Local HTTP only; no public exposure, no production security certification. Distributed rate limit, OIDC and advanced revocation/audit hardening pending.
 - User reports successful local authentication checks. No migration or seed performed on user's active file by agent.
 - P1.3 lifecycle and effective history services implemented internally; P2 must call only after verified publication. P3 handles assignment eligibility after routing/membership changes. P4/P5 task/PTP/outbox and DB integrity permissions remain pending. Prior TestClient deprecation warning remains non-failing.
 
 ## Next step
 
-P1.4 second real gate (de0c5fb) still returned 503 for collector-a after startup/migrations/seed/login. New diagnostics captured SELECT SQLSTATE 42000/native 102 (syntax error). Compiling the active-team membership query revealed invalid T-SQL BIT predicates IS 1; changed both enabled predicates to equality with true(), which compiles to = 1. No authorization semantics changed. A regression test checks the generated T-SQL; the CI-only diagnostic now prints the parameterized SELECT template on error 102 without bind values. The exact failing statement was not captured in the second run; the actual SQL Server rerun must verify the diagnosis. Commit/push, then open GitHub Actions > SQL Server P1 integration > Run workflow (main). Confirm included runner minutes and record exact commit, workflow URL, SQL Server version/image ID and result. SQLite or SQL compilation alone cannot satisfy this gate.
-
-The default app stays offline; no hybrid/Azure connection, no real bank data, no changes to the user's active database. SA is scoped to the disposable CI fixture only; production-style DB roles/grants and stored procedure/tuning evidence remain P5. No P2 before the gate report and explicit user approval.
+P2.3: implement verified publication, including source business keys and revisions, contiguous source sequences, cross-feed readiness, payment reversal constraints, lease ownership/fencing and atomic checkpoint plus audit. Then data-operator API/UI and real integration. P2 remains IN_PROGRESS; actual Oracle view/grant tests and real SQL Server P2 gate are NOT_RUN. No cloud connections or active DB changes. No push.

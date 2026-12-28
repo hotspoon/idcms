@@ -1,5 +1,5 @@
 # IDCMS — Intelligent Debt Collection Management System
-**Enterprise portfolio project · P1.3 local case and history workflows implemented**
+**Enterprise portfolio project · P2 file preflight and staging in progress**
 
 A single, original, synthetic banking collections system designed around the Senior Backend and Data Developer vacancy at Staffconnect (Dubai, UAE, reference SP074-464). This is a synthetic portfolio project with a P0 application scaffold, local identity/authentication, and P1.3 synthetic case reads, effective history and lifecycle services, not a real bank system or a claim of access to ICBS/AFS.
 
@@ -23,7 +23,7 @@ A single, original, synthetic banking collections system designed around the Sen
 | P5 | Scheduler, security, audit and KPI analytics |
 | P6 | Integration evidence, benchmarks and portfolio demo |
 
-Current implementation status: see [PROJECT_STATUS.md](PROJECT_STATUS.md). Detailed tasks and gates: [implementation plan](docs/09-implementation-plan.md). P0 local acceptance gate has passed; P1 is in progress. P1.1 identity schema, P1.2 local authentication and P1.3a scoped case reads are locally tested; P1.3a browser case visibility was user-confirmed on 2026-12-27. P1.3b effective history and verified-snapshot lifecycle services are implemented and locally tested; the final P1.4 SQL Server integration workflow is prepared but real execution remains pending. See the actual [P0 evidence](docs/evidence/p0-local.md).
+Current implementation status: see [PROJECT_STATUS.md](PROJECT_STATUS.md). Detailed tasks and gates: [implementation plan](docs/09-implementation-plan.md). P0 and P1 acceptance gates have passed (final P1 SQL Server CI success user-confirmed); P2 file contracts and staging are locally implemented; publication and real P2 integration remain pending. P1.1 identity schema, P1.2 local authentication and P1.3a scoped case reads are locally tested; P1.3a browser case visibility was user-confirmed on 2026-12-27. P1.3b effective history and verified-snapshot lifecycle services are implemented and locally tested; the final P1.4 SQL Server integration workflow passed after the BIT equality fix (user-confirmed; final run metadata not supplied). See the actual [P0 evidence](docs/evidence/p0-local.md).
 
 ## Run the P0 foundation locally
 
@@ -113,7 +113,28 @@ Revision 0004_history adds effective-dated customer, account and team membership
 
 The real DB gate is separate from offline development and doesn't require Docker on a Mac M1. After committing/pushing, open [SQL Server P1 integration](https://github.com/hotspoon/idcms/actions/workflows/mssql.yml) on GitHub, choose **Run workflow**, select main and start only if included runner minutes are available. It is manual, 20 minutes maximum, Ubuntu x86-64 and an isolated SQL Server 2022 Developer container. No repository secrets, Azure account or existing database required; a random test password is generated per run. The driver is installed only in CI. The workflow prints the actual DB version and image ID.
 
-The gate executes migrations 0001–0004, preservation of existing membership baseline, idempotent upgrade, auth/expiry/case scope, decimal/FK/index constraints, history and separate-session competing writes, case cure/rollback/replay, plus forward-only downgrade refusal. A real green run is required; an offline skip or T-SQL preview is not sufficient. See [P1.4 evidence](docs/evidence/p1-mssql-integration.md). The app remains SQLite offline by default; hybrid and remote SQL Server configuration are not enabled.
+The gate executes migrations 0001–0004, preservation of existing membership baseline, idempotent upgrade, auth/expiry/case scope, decimal/FK/index constraints, history and separate-session competing writes, case cure/rollback/replay, plus forward-only downgrade refusal. A real green run is required; an offline skip or T-SQL preview is not sufficient. The final P1 run was confirmed successful by the user on 2026-12-27. See [P1.4 evidence](docs/evidence/p1-mssql-integration.md). The app remains SQLite offline by default; hybrid and remote SQL Server configuration are not enabled.
+
+## P2.1–P2.2 — Offline feed preflight and staging foundation
+
+Run a read-only check on the committed, synthetic CSV/manifest fixture (from project root):
+
+```bash
+cd backend
+uv run --locked --no-sync python -m app.modules.ingestion.cli --manifest ../contracts/feeds/fixtures/payment-golden.json --csv ../contracts/feeds/fixtures/payment-golden.csv
+uv run --locked --no-sync python -m app.modules.ingestion.cli --manifest ../contracts/feeds/fixtures/payment-rejected.json --csv ../contracts/feeds/fixtures/payment-rejected.csv
+```
+
+Expected: golden exit 0, count 4 and source signed total AED 350.00; rejected exit 1 even though count and total match, because one row has invalid currency. Both report `published: false`. The repeated payment is counted in the source total, not yet deduplicated into payment facts. AFS fixture and typed Oracle row contracts are also included. JSON schemas are under `contracts/feeds/`.
+
+Revision `0005_staging` adds the internal run, staging, reject and preflight result tables. Readiness requires this revision for an explicit persistent database. To upgrade a local synthetic file when ready, stop the API and run `make migrate PROFILE=offline` from the root. The migration is additive and forward-only; take an approved snapshot first. The preflight CLI does not require a database or perform any migration. Staging is currently a trusted internal service exercised in disposable DB tests, not an exposed UI or publishing command.
+
+```bash
+cd backend
+uv run --locked --no-sync pytest -q tests/test_feed_contracts.py tests/test_feed_staging.py tests/test_identity_migration.py
+```
+
+No domain facts or checkpoint are published by this slice. Real SQL Server tests are opt-in via the existing manual workflow; real Oracle source integration is still required. See [P2 evidence](docs/evidence/p2-file-staging.md).
 
 ## Reading order and authority
 | File | Purpose |

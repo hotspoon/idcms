@@ -1,0 +1,67 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "external_account_id": {
+      "maxLength": 64,
+      "minLength": 1,
+      "pattern": "^[A-Z0-9][A-Z0-9_-]*$",
+      "title": "External Account Id",
+      "type": "string"
+    },
+    "report_date": {
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+      "title": "Report Date",
+      "type": "string"
+    },
+    "source_revision": {
+      "maximum": 2147483647,
+      "minimum": 1,
+      "title": "Source Revision",
+      "type": "integer"
+    },
+    "oldest_unpaid_due_date": {
+      "anyOf": [
+        {
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Oldest Unpaid Due Date"
+    },
+    "overdue_amount_aed": {
+      "pattern": "^(?:0|[1-9][0-9]{0,16})\\.[0-9]{2}$",
+      "title": "Overdue Amount Aed",
+      "type": "string"
+    },
+    "outstanding_amount_aed": {
+      "pattern": "^(?:0|[1-9][0-9]{0,16})\\.[0-9]{2}$",
+      "title": "Outstanding Amount Aed",
+      "type": "string"
+    },
+    "currency": {
+      "const": "AED",
+      "title": "Currency",
+      "type": "string"
+    },
+    "updated_at_utc": {
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]{1,6})?(?:Z|\\+00:00)$",
+      "title": "Updated At Utc",
+      "type": "string"
+    }
+  },
+  "required": [
+    "external_account_id",
+    "report_date",
+    "source_revision",
+    "oldest_unpaid_due_date",
+    "overdue_amount_aed",
+    "outstanding_amount_aed",
+    "currency",
+    "updated_at_utc"
+  ],
+  "title": "IlrepRow",
+  "type": "object"
+}

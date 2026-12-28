@@ -1,0 +1,54 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "external_account_id": {
+      "maxLength": 64,
+      "minLength": 1,
+      "pattern": "^[A-Z0-9][A-Z0-9_-]*$",
+      "title": "External Account Id",
+      "type": "string"
+    },
+    "external_customer_id": {
+      "maxLength": 64,
+      "minLength": 1,
+      "pattern": "^[A-Z0-9][A-Z0-9_-]*$",
+      "title": "External Customer Id",
+      "type": "string"
+    },
+    "source_revision": {
+      "maximum": 2147483647,
+      "minimum": 1,
+      "title": "Source Revision",
+      "type": "integer"
+    },
+    "team_code": {
+      "maxLength": 32,
+      "minLength": 1,
+      "pattern": "^[A-Z0-9][A-Z0-9_-]*$",
+      "title": "Team Code",
+      "type": "string"
+    },
+    "product_code": {
+      "maxLength": 32,
+      "minLength": 1,
+      "pattern": "^[A-Z0-9][A-Z0-9_-]*$",
+      "title": "Product Code",
+      "type": "string"
+    },
+    "currency": {
+      "const": "AED",
+      "title": "Currency",
+      "type": "string"
+    }
+  },
+  "required": [
+    "external_account_id",
+    "external_customer_id",
+    "source_revision",
+    "team_code",
+    "product_code",
+    "currency"
+  ],
+  "title": "AfsRow",
+  "type": "object"
+}

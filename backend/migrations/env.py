@@ -7,6 +7,7 @@ from app.modules.audit import models as audit_models  # noqa: F401
 from app.modules.cases import history_models  # noqa: F401
 from app.modules.cases import models as case_models  # noqa: F401
 from app.modules.identity import models  # noqa: F401
+from app.modules.ingestion import models as ingestion_models  # noqa: F401
 
 config = context.config
 metadata = Base.metadata

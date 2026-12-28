@@ -1,0 +1,2 @@
+external_account_id,external_customer_id,source_revision,team_code,product_code,currency
+DEMO-A-001,DEMO-C-001,1,DEMO-T1,RETAIL_LOAN,AED

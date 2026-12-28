@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "feed_code": "PAYMENT_POSTINGS",
+  "business_date": "2027-01-05",
+  "source_system": "DEMO_PAYMENTS",
+  "sequence_no": 1,
+  "file_name": "payment-rejected.csv",
+  "content_sha256": "908228721e28ef5262d3144ce161171430465ce1f08a19a3b30128d92cd831ca",
+  "expected_row_count": 4,
+  "expected_signed_amount_aed": "350.00",
+  "complete_through_utc": "2027-01-05T20:00:00Z",
+  "produced_at_utc": "2027-01-05T20:05:00Z"
+}

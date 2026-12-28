@@ -1,0 +1,5 @@
+external_payment_id,external_account_id,event_type,effective_at_utc,amount_signed_aed,currency,reverses_external_payment_id
+DEMO-P-001,DEMO-A-001,POST,2027-01-04T10:00:00Z,100.00,AED,
+DEMO-P-002,DEMO-A-001,POST,2027-01-04T17:00:00Z,200.00,AED,
+DEMO-P-001,DEMO-A-001,POST,2027-01-04T10:00:00Z,100.00,AED,
+DEMO-P-003,DEMO-A-001,REVERSAL,2027-01-05T09:00:00Z,-50.00,AED,DEMO-P-002

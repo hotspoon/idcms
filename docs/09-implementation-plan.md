@@ -71,13 +71,20 @@ Requirements F01,F02,F13(part),F14(part),N02,N03. Implement roles/scope, seeded 
 P1 incremental slices:
 - P1.1 — identity schema, explicit offline store, revisioned migration and constraint tests.
 - P1.2 — local seeded identity, secure session lifecycle and login/me UI; decide the session approach per 07 before implementation.
-- P1.3 — customer/account/team effective history and collection-case scope/read UI, extend the P1.2 audit abstraction; policy confirmed. P1.3a implements read schema, scoped queue/detail and fixture; P1.3b implements history/as-of and verified-snapshot lifecycle transitions. Local implementation gate passed; P1.4 actual SQL Server remains required.
-- P1.4 — manual real SQL Server x86-64 CI workflow and integration suite prepared; actual execution and migration/authorization evidence required before closing the gate.
+- P1.3 — customer/account/team effective history and collection-case scope/read UI, extend the P1.2 audit abstraction; policy confirmed. P1.3a implements read schema, scoped queue/detail and fixture; P1.3b implements history/as-of and verified-snapshot lifecycle transitions. Local implementation gate passed.
+- P1.4 — manual real SQL Server x86-64 CI workflow and integration suite passed (user-confirmed on 2026-12-27, after BIT equality fix; see [P1.4 evidence](evidence/p1-mssql-integration.md)).
 
 Gate: real SQL Server migration and rollback or documented forward-only check; cross-scope/expired/index constraints tests; SQLite functional tests separately. Cloud config optional and not mandatory. No P1 completion if real MSSQL integration unavailable; record blocked gate and continue unrelated offline development with explicit status.
  
 ### P2 — Data engineering (week 2–3)
 F03–F05,F16,N03,N06. File contracts, fixtures, simulated Oracle owner views/read-only reader, source adapters, manifest/hash/watermark/staging/recon/reject/replay/run registry, CLI job runner, data ops screen. Real Oracle integration in protected opt-in environment.
+P2 incremental slices:
+- P2.1 — typed v1 file/Oracle fixture contracts, generated JSON schemas, bounded file preflight and hashed synthetic examples (local tests passed).
+- P2.2 — durable job run, staging/reject and source-control result, replay linkage, audit and rollback in 0005_staging (local tests passed; real MSSQL NOT_RUN).
+- P2.3 — verified business/reference/duplicate reconciliation, real publication, contiguous checkpoints, cross-feed readiness and durable lease/fencing.
+- P2.4 — data-operator API/UI, job orchestration and reviewed replay/alerts.
+- P2.5 — actual Oracle read-only views/grants and MSSQL publication/locking integration.
+
 Gate: valid batch, duplicate no-op, mismatched control, invalid record, corrected replay, late source and failed publish; contiguous watermark and no partial data visibility. Verify actual Oracle SELECT/read-only grants and query binds; if unavailable, mark F03 and the required P2 integration gate BLOCKED and test fixtures separately. Do not mark P2 passed solely on fixture evidence.
  
 ### P3 — Configurable rules and auto allocation (week 3–4)

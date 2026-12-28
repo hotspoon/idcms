@@ -166,3 +166,8 @@ Reporting roles SELECT only authorized views; Power BI connection optional.
  
 ## 4.7 Dialect / encryption caveats
 SQL Server-specific features (filtered indexes, stored procs, lock hints, TDE, ledger/permissions) tested on supported infrastructure. Azure SQL is a different service; confirm feature support and licensing separately. SQLite is intentionally not evidence for them. For column-level encryption, implement application AES-GCM envelope encryption using a maintained library + key version, random nonce, record/field AAD; key from Vault. Optionally evaluate Always Encrypted only with compatible client and separate test. Follow docs/07 for audit ledger/digest and TDE verification; no production-grade/compliance claim without actual validation.
+
+
+## P2.2 staging foundation
+
+Revision `0005_staging` adds job_run, staging_row, reject_record and recon_result for file preflight only. Job runs identify feed/source/sequence by code until the full feed/watermark registry is introduced. Run key is the canonical manifest hash; fingerprint is the verified file hash. A filtered unique pending-window index, unique run key and unique run/ordinal protect staged identity; this is not a worker lease or publication fence. JSON payload fields use NVARCHAR(MAX) and ISJSON checks for MSSQL, text offline. Controls use DECIMAL(38,2) on MSSQL and exact decimal text with a typed adapter on SQLite to avoid aggregate precision loss. Existing P1 business tables are unchanged. Revision is forward-only; disposable migration and metadata checks passed, real SQL Server execution pending.

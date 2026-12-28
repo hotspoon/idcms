@@ -326,3 +326,46 @@ def test_p1_gate_on_real_sql_server(sql_server):
         cfg = Config(str(PROJECT_ROOT / "backend/alembic.ini"))
         cfg.attributes["connection"] = connection
         command.downgrade(cfg, "0003_cases")
+
+
+def test_p2_staging_on_real_sql_server(sql_server):
+    from io import BytesIO
+
+    from app.modules.ingestion.files import read_manifest
+    from app.modules.ingestion.models import JobRun, ReconResult, RejectRecord, StagingRow
+    from app.modules.ingestion.staging import stage_file
+
+    migration(sql_server, "head")
+    root = PROJECT_ROOT / "contracts" / "feeds" / "fixtures"
+    sessions = sessionmaker(sql_server)
+    ctx = ChangeContext(NOW.replace(tzinfo=None), fixture_id("service:ci"), uuid4())
+
+    def stage(session, stem, **changes):
+        with (root / f"{stem}.json").open("rb") as stream:
+            manifest = read_manifest(stream)
+        if changes:
+            manifest = type(manifest).model_validate(manifest.model_dump(mode="json") | changes)
+        return stage_file(
+            session,
+            ctx,
+            manifest,
+            BytesIO((root / f"{stem}.csv").read_bytes()),
+            actual_name=manifest.file_name,
+            reviewed_replay=bool(changes.get("supersedes_run_id")),
+        )
+
+    with sessions.begin() as session:
+        rejected = stage(session, "payment-rejected")
+    with sessions.begin() as session:
+        active = stage(session, "payment-golden", supersedes_run_id=str(rejected))
+    with sessions.begin() as session:
+        assert stage(session, "payment-golden", supersedes_run_id=str(rejected)) == active
+        assert session.get(JobRun, rejected).state == "NEEDS_REVIEW"
+        assert session.get(JobRun, active).state == "RECONCILING"
+        assert session.get(ReconResult, active).observed_total == Decimal("350.00")
+        assert (
+            len(session.scalars(select(StagingRow).where(StagingRow.run_id == active)).all()) == 4
+        )
+        assert (
+            session.scalar(select(RejectRecord).where(RejectRecord.run_id == rejected)).ordinal == 4
+        )

@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "feed_code": "AFS_ACCOUNTS",
+  "business_date": "2027-01-05",
+  "source_system": "DEMO_AFS",
+  "sequence_no": 1,
+  "file_name": "afs-golden.csv",
+  "content_sha256": "fca2a1e003a82d1a4acf3590bfff5a2667529520f37dcab055fa5114a4cf761c",
+  "expected_row_count": 1,
+  "expected_signed_amount_aed": null,
+  "complete_through_utc": null,
+  "produced_at_utc": "2027-01-05T20:05:00Z"
+}

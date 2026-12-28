@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "feed_code": "PAYMENT_POSTINGS",
+  "business_date": "2027-01-05",
+  "source_system": "DEMO_PAYMENTS",
+  "sequence_no": 1,
+  "file_name": "payment-golden.csv",
+  "content_sha256": "c2f1d7aae0e1556908ab5d04ad63b0d8f89fbd10504a0e5252846d15743b8e56",
+  "expected_row_count": 4,
+  "expected_signed_amount_aed": "350.00",
+  "complete_through_utc": "2027-01-05T20:00:00Z",
+  "produced_at_utc": "2027-01-05T20:05:00Z"
+}
