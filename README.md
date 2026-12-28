@@ -65,6 +65,14 @@ DATABASE_URL=sqlite+pysqlite:///data/idcms.sqlite make dev PROFILE=offline
 
 For the protected data-operations screen, also seed `data-operator` with the same command. The data operator can inspect job runs and trigger only the three committed synthetic fixtures. The server still enforces the role and allowlist.
 
+Before running the feed fixtures, provision their deterministic customer and team references:
+
+```bash
+make seed-ingestion PROFILE=offline
+```
+
+The Windows wrapper uses the equivalent command `.\make.ps1 seed-ingestion -Profile offline`.
+
 The explicit seed command prompts for a unique synthetic password (12–128 characters, no echo); re-running for an existing identity changes nothing. Additional fixture usernames: collector-b (TEAM-B), supervisor-a (TEAM-A), auditor, platform-admin. Create each only when needed using the same command. No default passwords are shipped; never reuse real credentials. Use the selected username and password at http://127.0.0.1:5173. The UI displays server-derived roles and team membership count, and supports session refresh/sign-out. It also retains the system status check.
 
 Revision 0002 adds auth_session and audit_event to the existing identity tables. Runtime opens the local file only if it exists; no schema is created at startup. Both revisions are forward-only. The migrated file is ignored by Git. A local recovery requires an approved independently retained snapshot, not deleting the active database.

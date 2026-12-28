@@ -1,6 +1,6 @@
 param(
     [Parameter(Position = 0)]
-    [ValidateSet('setup', 'test', 'lint', 'typecheck', 'build', 'dev-api', 'dev-web', 'openapi', 'migrate', 'migration-sql', 'seed-identity', 'seed-cases', 'help')]
+    [ValidateSet('setup', 'test', 'lint', 'typecheck', 'build', 'dev-api', 'dev-web', 'openapi', 'migrate', 'migration-sql', 'seed-identity', 'seed-cases', 'seed-ingestion', 'help')]
     [string]$Target = 'help',
 
     [string]$Profile = 'offline',
@@ -67,6 +67,7 @@ Targets:
   migration-sql  Print SQL Server migration DDL
   seed-identity  Seed one identity, for example -Username collector-a
   seed-cases     Seed synthetic collection cases
+  seed-ingestion Seed synthetic customer/team references for feed fixtures
   openapi        Regenerate the OpenAPI contract
 
 Options:
@@ -138,5 +139,10 @@ switch ($Target) {
         Assert-OfflineProfile
         $env:DATABASE_URL = 'sqlite+pysqlite:///data/idcms.sqlite'
         Invoke-Checked 'uv' @('run', '--locked', '--no-sync', 'python', '-m', 'app.modules.cases.seed') $Backend
+    }
+    'seed-ingestion' {
+        Assert-OfflineProfile
+        $env:DATABASE_URL = 'sqlite+pysqlite:///data/idcms.sqlite'
+        Invoke-Checked 'uv' @('run', '--locked', '--no-sync', 'python', '-m', 'app.modules.ingestion.seed') $Backend
     }
 }

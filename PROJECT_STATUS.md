@@ -89,6 +89,7 @@ Git: attempted P1 documentation commit, failed because the workspace protects .g
 | `cd frontend; npm run typecheck; npm test -- --run; npm run build; npm run lint` | PASS — 9 frontend tests, typecheck, Vite build and ESLint |
 | Manual browser walkthrough | PASS — user-confirmed login screen, role scope, case filters, detail, account history, session refresh/logout and health status |
 | `backend/.venv/Scripts/pytest.exe -q backend/tests` after P2.4 operations slice | PASS — 108 passed, 2 explicit SQL Server skips, 1 existing Starlette/httpx deprecation warning |
+| Synthetic ingestion prerequisite seed | PASS — deterministic `DEMO-C-001` customer and `DEMO-T1` team provisioned idempotently |
 | `backend/tests/test_ingestion_router.py` | PASS — data-operator authorization, durable idempotency, reviewed replay, fixture run and reconciliation reads |
 | `backend/.venv/Scripts/pytest.exe -q backend/tests/test_feed_publication.py` | PASS — atomic AFS/payment publication, deduplicated payment facts and checkpoint |
 | `backend/.venv/Scripts/pytest.exe -q backend/tests/test_identity_migration.py backend/tests/test_feed_contracts.py backend/tests/test_feed_staging.py backend/tests/test_feed_publication.py` | PASS — 63 tests |
