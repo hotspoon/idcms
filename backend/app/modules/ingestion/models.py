@@ -194,3 +194,16 @@ class OperationKey(Base):
     request_hash: Mapped[str] = mapped_column(Unicode(64))
     run_id: Mapped[UUID | None] = mapped_column(ForeignKey("job_run.id"))
     created_at: Mapped[datetime] = mapped_column(UTC_DATETIME)
+
+
+class OperationalAlert(Base):
+    __tablename__ = "operational_alert"
+    __table_args__ = (UniqueConstraint("run_id", "code"),)
+
+    id: Mapped[UUID] = mapped_column(Uuid, primary_key=True)
+    run_id: Mapped[UUID] = mapped_column(ForeignKey("job_run.id"))
+    severity: Mapped[str] = mapped_column(Unicode(16))
+    code: Mapped[str] = mapped_column(Unicode(64))
+    message: Mapped[str] = mapped_column(Unicode(256))
+    created_at: Mapped[datetime] = mapped_column(UTC_DATETIME)
+    acknowledged_at: Mapped[datetime | None] = mapped_column(UTC_DATETIME)

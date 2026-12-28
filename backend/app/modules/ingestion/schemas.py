@@ -55,3 +55,13 @@ class RejectItem(BaseModel):
 class RejectPage(BaseModel):
     items: list[RejectItem]
     total: int = Field(ge=0)
+
+
+class AlertItem(BaseModel):
+    id: UUID
+    run_id: UUID
+    severity: str
+    code: str
+    message: str
+    created_at: datetime
+    acknowledged_at: datetime | None

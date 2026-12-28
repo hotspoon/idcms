@@ -121,6 +121,8 @@ def test_operator_can_replay_reviewed_payment_fixture(operator_app):
     assert rejected.status_code == 202
     parent_id = rejected.json()["id"]
     assert rejected.json()["state"] == "NEEDS_REVIEW"
+    alerts = client.get("/api/v1/alerts", headers=operator)
+    assert alerts.status_code == 200 and alerts.json()[0]["code"] == "RUN_NEEDS_REVIEW"
     replay = client.post(
         f"/api/v1/job-runs/{parent_id}/replay",
         headers=operator | {"Idempotency-Key": "replay-payment-correction-1"},

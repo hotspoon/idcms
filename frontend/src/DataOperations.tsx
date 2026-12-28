@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { AuthError } from './auth';
-import { listRuns, replayRun, runFixture } from './dataops';
-import type { JobRun } from './dataops';
+import { listAlerts, listRuns, replayRun, runFixture } from './dataops';
+import type { JobRun, OperationalAlert } from './dataops';
 
 type DataOperationsProps = { access: string };
 
@@ -13,6 +13,7 @@ const fixtures = [
 
 export function DataOperations({ access }: DataOperationsProps) {
   const [runs, setRuns] = useState<JobRun[]>([]);
+  const [alerts, setAlerts] = useState<OperationalAlert[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
@@ -20,7 +21,9 @@ export function DataOperations({ access }: DataOperationsProps) {
     setBusy(true);
     setError('');
     try {
-      setRuns(await listRuns(access));
+      const [nextRuns, nextAlerts] = await Promise.all([listRuns(access), listAlerts(access)]);
+      setRuns(nextRuns);
+      setAlerts(nextAlerts);
     } catch (reason) {
       setError(reason instanceof AuthError && reason.status === 403
         ? 'This identity cannot read data operations.'
@@ -76,6 +79,10 @@ export function DataOperations({ access }: DataOperationsProps) {
         ))}
       </div>
       {error && <p className="notice" role="alert">{error}</p>}
+      {alerts.length > 0 && <div className="alert-list" role="status">
+        <strong>Open operational alerts</strong>
+        {alerts.slice(0, 5).map(alert => <p key={alert.id} className="notice">{alert.severity} · {alert.message}</p>)}
+      </div>}
       {runs.length === 0 && !busy ? <p role="status">No job runs yet.</p> : (
         <div className="table-scroll">
           <table className="case-table">

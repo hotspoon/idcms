@@ -22,6 +22,16 @@ export type JobRunDetail = JobRun & {
   errors: string[];
 };
 
+export type OperationalAlert = {
+  id: string;
+  run_id: string;
+  severity: string;
+  code: string;
+  message: string;
+  created_at: string;
+  acknowledged_at: string | null;
+};
+
 async function read<T>(path: string, access: string, request: typeof fetch): Promise<T> {
   const response = await request('/api/v1' + path, {
     headers: { Authorization: 'Bearer ' + access },
@@ -37,6 +47,10 @@ export function listRuns(access: string, request = fetch) {
 
 export function getRun(access: string, id: string, request = fetch) {
   return read<JobRunDetail>('/job-runs/' + encodeURIComponent(id), access, request);
+}
+
+export function listAlerts(access: string, request = fetch) {
+  return read<OperationalAlert[]>('/alerts', access, request);
 }
 
 export async function runFixture(

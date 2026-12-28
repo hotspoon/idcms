@@ -23,6 +23,7 @@ from app.modules.ingestion.models import (
 )
 from app.modules.ingestion.publication import acquire_lease, publish_run
 from app.modules.ingestion.schemas import (
+    AlertItem,
     FeedSummary,
     FixtureRunRequest,
     JobRunDetail,
@@ -117,6 +118,21 @@ def claim_operation(
     return record
 
 
+def add_review_alert(session, run: JobRun, now) -> None:
+    from app.modules.ingestion.models import OperationalAlert
+
+    session.add(
+        OperationalAlert(
+            id=uuid4(),
+            run_id=run.id,
+            severity="ERROR",
+            code="RUN_NEEDS_REVIEW",
+            message="Feed controls or row validation require operator review.",
+            created_at=now,
+        )
+    )
+
+
 @router.get("/feeds", response_model=list[FeedSummary])
 def list_feeds(request: Request, credentials: Credentials) -> list[FeedSummary]:
     require_read_operator(request, credentials)
@@ -208,6 +224,19 @@ def list_rejects(
         )
 
 
+@router.get("/alerts", response_model=list[AlertItem])
+def list_alerts(request: Request, credentials: Credentials) -> list[AlertItem]:
+    require_read_operator(request, credentials)
+    from app.modules.ingestion.models import OperationalAlert
+
+    auth = service(request)
+    with auth.sessions() as session:
+        alerts = session.scalars(
+            select(OperationalAlert).order_by(OperationalAlert.created_at.desc()).limit(100)
+        ).all()
+        return [AlertItem.model_validate(alert, from_attributes=True) for alert in alerts]
+
+
 @router.post("/feeds/{feed_code}/runs", response_model=JobRunDetail, status_code=202)
 def run_fixture(
     feed_code: str,
@@ -254,6 +283,8 @@ def run_fixture(
             operation.run_id = run_id
             run = session.get(JobRun, run_id)
             assert run is not None
+            if run.state == "NEEDS_REVIEW":
+                add_review_alert(session, run, now)
             if run.state == "RECONCILING":
                 token = acquire_lease(session, run.feed_code, run.source_system, actor.id, now)
                 publish_run(session, ctx, run_id, token)

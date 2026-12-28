@@ -68,7 +68,7 @@ User authorized continued phases and local commits (no push) on 2026-12-28.
 - [x] P2.1 — strict typed v1 source contracts, CSV header/size/hash check, bounded read-only CLI preflight and actual hashed synthetic examples.
 - [x] P2.2 — additive revision 0005_staging, trusted internal stage service, chunked candidate/reject persistence, preflight control totals, exact-manifest replay, reviewed correction lineage, rollback and masked audit, local tests.
 - [x] P2.3 — canonical AFS/payment publication with account and reversal-reference checks, identical/conflicting duplicate handling, feed leases with fencing tokens, contiguous checkpoints and atomic success transition.
-- [ ] P2.4 — protected data-operator API and UI, fixture runner, replay authorization, alerts and complete CLI orchestration. Protected run/feed API, allowlisted fixture trigger, durable idempotency, reviewed replay, replay action and role-gated UI are implemented in this slice; alerts and complete orchestration remain pending.
+- [ ] P2.4 — protected data-operator API and UI, fixture runner, replay authorization, alerts and complete CLI orchestration. Protected run/feed API, allowlisted fixture trigger, durable idempotency, reviewed replay, alerts and role-gated UI are implemented in this slice; complete CLI orchestration remains pending.
 - [ ] P2.5 — genuine Oracle fake views/read-only grants and bound keyset tests, real MSSQL publication/concurrency gate.
 
 Changed: backend/app/modules/ingestion (contracts, files, preflight, CLI, models, staging, publication, protected operations router/schemas), migrations 0005_staging through 0007_operation_keys, readiness/migration metadata tests, feed contract/staging/publication/operations tests, SQL Server staging test, frontend data-operations panel, generated OpenAPI, contracts/feeds JSON schemas and hashed fixtures, README and affected docs. No existing active database was migrated or seeded. See [P2 local evidence](docs/evidence/p2-file-staging.md).
@@ -96,7 +96,7 @@ Git: attempted P1 documentation commit, failed because the workspace protects .g
 | `backend/.venv/Scripts/pytest.exe -q backend/tests/test_identity_migration.py backend/tests/test_feed_contracts.py backend/tests/test_feed_staging.py backend/tests/test_feed_publication.py` | PASS — 63 tests |
 | `backend/.venv/Scripts/ruff.exe check backend/app/modules/ingestion backend/tests/test_feed_publication.py` | PASS |
 | `backend/.venv/Scripts/ruff.exe format --check backend/app/modules/ingestion backend/tests/test_feed_publication.py` | PASS |
-| `python -m alembic -c backend/alembic.ini -x dialect=sqlite upgrade head --sql` | PASS — revision 0007 operation-key DDL preview |
+| `python -m alembic -c backend/alembic.ini -x dialect=sqlite upgrade head --sql` | PASS — revision 0008 operational-alert DDL preview |
 | `python -m alembic -c backend/alembic.ini -x dialect=mssql upgrade head --sql` | PASS — publication/checkpoint/payment DDL preview |
 | `backend/.venv/Scripts/pytest.exe -q backend/tests` | PASS — 104 passed, 2 explicit SQL Server skips, 1 existing Starlette/httpx deprecation warning |
 | Real Oracle integration | NOT_RUN — required before phase acceptance |
