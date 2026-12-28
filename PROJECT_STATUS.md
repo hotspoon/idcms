@@ -3,7 +3,7 @@
 Last updated: 2026-12-28
 Current phase: P2 — Data engineering
 Status: IN_PROGRESS (local file contracts, staging, verified publication and protected data-operations slice implemented; integration and orchestration pending)
-Next slice: P2.4 — protected data-operator API/UI, fixture runner, replay authorization and orchestration
+Next slice: P2.5 — Oracle fake views/read-only grants and real SQL Server publication/concurrency gate
 
 ## Toolchain check (2026-12-28)
 
@@ -18,7 +18,7 @@ Next slice: P2.4 — protected data-operator API/UI, fixture runner, replay auth
 |---|---|---|
 | P0 | PASSED | Local locks, 15 backend + 2 frontend tests, lint/typecheck/build and user-confirmed browser health |
 | P1 | PASSED | P1.1–P1.3 local checks passed; offline CI #8 and manual real SQL Server gate succeeded on the BIT equality fix (user-confirmed); final run metadata not supplied |
-| P2 | IN_PROGRESS | P2.1–P2.3 passed and P2.4 operations subset passed; alerts, orchestration and actual Oracle/MSSQL evidence pending |
+| P2 | IN_PROGRESS | P2.1–P2.4 local slices passed; actual Oracle/MSSQL evidence pending |
 | P3 | NOT_STARTED | Rule approval and allocation concurrency tests |
 | P4 | NOT_STARTED | PTP/reversal and approval workflow tests |
 | P5 | NOT_STARTED | DB security, scheduler and golden KPI tests |
@@ -45,7 +45,7 @@ All requirement IDs are defined in docs/01-requirements.md. P0 and P1 establish 
 | F13 | IN_PROGRESS | Auth, seed, case read/change audit and effective history; DB permissions/integrity pending |
 | F14 | IN_PROGRESS | Identity, case and history schema migrations plus T-SQL preview; real MSSQL P1 migration/test gate passed (user-confirmed); tuning and stored procedures pending |
 | F15 | NOT_STARTED | — |
-| F16 | IN_PROGRESS | Read-only preflight CLI, generated feed schemas, protected run/replay API and data-operations UI; scheduler and alerts pending |
+| F16 | IN_PROGRESS | Read-only preflight CLI, protected run/replay API, data-operations UI, alerts and fixture orchestration; scheduler remains pending |
 | F17 | NOT_STARTED | — |
 | F18 | NOT_STARTED | — |
 | F19 | NOT_STARTED | — |
@@ -68,7 +68,7 @@ User authorized continued phases and local commits (no push) on 2026-12-28.
 - [x] P2.1 — strict typed v1 source contracts, CSV header/size/hash check, bounded read-only CLI preflight and actual hashed synthetic examples.
 - [x] P2.2 — additive revision 0005_staging, trusted internal stage service, chunked candidate/reject persistence, preflight control totals, exact-manifest replay, reviewed correction lineage, rollback and masked audit, local tests.
 - [x] P2.3 — canonical AFS/payment publication with account and reversal-reference checks, identical/conflicting duplicate handling, feed leases with fencing tokens, contiguous checkpoints and atomic success transition.
-- [ ] P2.4 — protected data-operator API and UI, fixture runner, replay authorization, alerts and complete CLI orchestration. Protected run/feed API, allowlisted fixture trigger, durable idempotency, reviewed replay, alerts and role-gated UI are implemented in this slice; complete CLI orchestration remains pending.
+- [x] P2.4 — protected data-operator API and UI, allowlisted fixture runner, durable idempotency, reviewed replay, operational alerts and local CLI orchestration.
 - [ ] P2.5 — genuine Oracle fake views/read-only grants and bound keyset tests, real MSSQL publication/concurrency gate.
 
 Changed: backend/app/modules/ingestion (contracts, files, preflight, CLI, models, staging, publication, protected operations router/schemas), migrations 0005_staging through 0007_operation_keys, readiness/migration metadata tests, feed contract/staging/publication/operations tests, SQL Server staging test, frontend data-operations panel, generated OpenAPI, contracts/feeds JSON schemas and hashed fixtures, README and affected docs. No existing active database was migrated or seeded. See [P2 local evidence](docs/evidence/p2-file-staging.md).
@@ -91,6 +91,7 @@ Git: attempted P1 documentation commit, failed because the workspace protects .g
 | Manual Data operations walkthrough | PASS — user-confirmed AFS golden publication, rejected payment review and corrected replay to SUCCESS |
 | `backend/.venv/Scripts/pytest.exe -q backend/tests` after P2.4 operations slice | PASS — 108 passed, 2 explicit SQL Server skips, 1 existing Starlette/httpx deprecation warning |
 | Synthetic ingestion prerequisite seed | PASS — deterministic `DEMO-C-001` customer and `DEMO-T1` team provisioned idempotently |
+| `backend/.venv/Scripts/python.exe -m app.modules.ingestion.cli --run-fixture afs-golden --actor-username data-operator` | PASS — local stage and publish orchestration returned `SUCCESS` |
 | `backend/tests/test_ingestion_router.py` | PASS — data-operator authorization, durable idempotency, reviewed replay, fixture run and reconciliation reads |
 | `backend/.venv/Scripts/pytest.exe -q backend/tests/test_feed_publication.py` | PASS — atomic AFS/payment publication, deduplicated payment facts and checkpoint |
 | `backend/.venv/Scripts/pytest.exe -q backend/tests/test_identity_migration.py backend/tests/test_feed_contracts.py backend/tests/test_feed_staging.py backend/tests/test_feed_publication.py` | PASS — 63 tests |
@@ -181,4 +182,4 @@ See [P1.3b evidence](docs/evidence/p1-history-lifecycle.md), [P1.3a evidence](do
 
 ## Next step
 
-P2.4: finish alerts and complete CLI orchestration around the protected data-operator API/UI. P2 remains IN_PROGRESS; customer/ILREP source adapters, actual Oracle view/grant tests and real SQL Server P2 publication gate are NOT_RUN. No cloud connections or active DB changes. No push.
+P2.5: implement and verify Oracle fake views/read-only grants, bound keyset extraction and real SQL Server publication/concurrency evidence. P2 remains IN_PROGRESS until the required integration gates pass. No cloud connections or active DB changes. No push.
