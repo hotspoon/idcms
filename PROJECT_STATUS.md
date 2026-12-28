@@ -9,7 +9,7 @@ Next slice: P2.4 — protected data-operator API/UI, fixture runner, replay auth
 
 - Python 3.12 installation was attempted, but this managed Windows environment has no `winget`, `py`, `python`, `uv`, or package-manager command available, and outbound downloads to GitHub are blocked. The only discovered interpreter is LibreOffice's bundled Python 3.13.15, which has no project dependencies and is not used for IDCMS.
 - `uv` could not be installed without a reachable package source. No system files, project databases, migrations, or credentials were changed.
-- Frontend test command `cd frontend && npm test -- --run` passed with 9 tests. Frontend lint, typecheck, and build were attempted but are NOT RUN successfully because the local `node_modules` lacks `eslint` and `tsc` executables.
+- Frontend tests, lint, typecheck and build pass locally. The manual browser walkthrough was user-confirmed for login, role scope, cases, detail, history and logout.
 - Backend suite runs with the project `.venv` after installing `tzdata` for the managed Windows Python timezone database.
 
 ## Phase progress
@@ -18,7 +18,7 @@ Next slice: P2.4 — protected data-operator API/UI, fixture runner, replay auth
 |---|---|---|
 | P0 | PASSED | Local locks, 15 backend + 2 frontend tests, lint/typecheck/build and user-confirmed browser health |
 | P1 | PASSED | P1.1–P1.3 local checks passed; offline CI #8 and manual real SQL Server gate succeeded on the BIT equality fix (user-confirmed); final run metadata not supplied |
-| P2 | IN_PROGRESS | P2.1–P2.2 local contracts and staging passed; final reconciliation, publication, API/UI and actual Oracle/MSSQL evidence pending |
+| P2 | IN_PROGRESS | P2.1–P2.3 local contracts, staging and publication passed; operator API/UI and actual Oracle/MSSQL evidence pending |
 | P3 | NOT_STARTED | Rule approval and allocation concurrency tests |
 | P4 | NOT_STARTED | PTP/reversal and approval workflow tests |
 | P5 | NOT_STARTED | DB security, scheduler and golden KPI tests |
@@ -34,7 +34,7 @@ All requirement IDs are defined in docs/01-requirements.md. P0 and P1 establish 
 | F02 | IN_PROGRESS | Synthetic customer/account/snapshot, masked scoped reads and as-of history, verified snapshot lifecycle; contact notes pending |
 | F03 | IN_PROGRESS | Fictional customer/ILREP typed contracts; real Oracle integration NOT_RUN |
 | F04 | IN_PROGRESS | Strict AFS/payment manifest and CSV, source controls and durable staging; payment facts and reference/reversal reconciliation pending |
-| F05 | IN_PROGRESS | Durable preflight runs, masked rejects, reviewed replay linkage and staging rollback; publication/watermark/lease orchestration pending |
+| F05 | IN_PROGRESS | Durable preflight, publication, checkpoint, lease and replay linkage implemented; operator orchestration pending |
 | F06 | NOT_STARTED | — |
 | F07 | NOT_STARTED | — |
 | F08 | NOT_STARTED | — |
@@ -87,6 +87,7 @@ Git: attempted P1 documentation commit, failed because the workspace protects .g
 | CLI golden payment / rejected payment / AFS | PASS / expected rejection (exit 1) / PASS; all unpublished |
 | `git diff --check` | PASS |
 | `cd frontend; npm run typecheck; npm test -- --run; npm run build; npm run lint` | PASS — 9 frontend tests, typecheck, Vite build and ESLint |
+| Manual browser walkthrough | PASS — user-confirmed login screen, role scope, case filters, detail, account history, session refresh/logout and health status |
 | `backend/.venv/Scripts/pytest.exe -q backend/tests/test_feed_publication.py` | PASS — atomic AFS/payment publication, deduplicated payment facts and checkpoint |
 | `backend/.venv/Scripts/pytest.exe -q backend/tests/test_identity_migration.py backend/tests/test_feed_contracts.py backend/tests/test_feed_staging.py backend/tests/test_feed_publication.py` | PASS — 63 tests |
 | `backend/.venv/Scripts/ruff.exe check backend/app/modules/ingestion backend/tests/test_feed_publication.py` | PASS |
@@ -95,7 +96,7 @@ Git: attempted P1 documentation commit, failed because the workspace protects .g
 | `python -m alembic -c backend/alembic.ini -x dialect=mssql upgrade head --sql` | PASS — publication/checkpoint/payment DDL preview |
 | `backend/.venv/Scripts/pytest.exe -q backend/tests` | PASS — 104 passed, 2 explicit SQL Server skips, 1 existing Starlette/httpx deprecation warning |
 | Real Oracle integration | NOT_RUN — required before phase acceptance |
-| Frontend tests | NOT_RUN this session; no frontend/API contract changes |
+| Frontend tests | PASS — 9 tests, typecheck, lint and production build |
 
 ## P1 completed slice and decisions
 
