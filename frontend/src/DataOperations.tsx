@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { AuthError } from './auth';
-import { listRuns, runFixture } from './dataops';
+import { listRuns, replayRun, runFixture } from './dataops';
 import type { JobRun } from './dataops';
 
 type DataOperationsProps = { access: string };
@@ -46,6 +46,18 @@ export function DataOperations({ access }: DataOperationsProps) {
     }
   }
 
+  async function replay(run: JobRun) {
+    setBusy(true);
+    setError('');
+    try {
+      await replayRun(access, run.id, 'payment-golden', 'Corrected synthetic payment row');
+      await refresh();
+    } catch {
+      setError('Replay failed. Confirm the run is still waiting for review.');
+      setBusy(false);
+    }
+  }
+
   return (
     <section className="content-card data-operations" id="operations" aria-labelledby="operations-heading">
       <div className="section-heading">
@@ -67,7 +79,7 @@ export function DataOperations({ access }: DataOperationsProps) {
       {runs.length === 0 && !busy ? <p role="status">No job runs yet.</p> : (
         <div className="table-scroll">
           <table className="case-table">
-            <thead><tr><th>Feed</th><th>Business date</th><th>Sequence</th><th>State</th><th>Rows</th><th>Rejects</th></tr></thead>
+            <thead><tr><th>Feed</th><th>Business date</th><th>Sequence</th><th>State</th><th>Rows</th><th>Rejects</th><th>Action</th></tr></thead>
             <tbody>{runs.map(run => (
               <tr key={run.id}>
                 <td>{run.feed_code}</td>
@@ -76,6 +88,11 @@ export function DataOperations({ access }: DataOperationsProps) {
                 <td>{run.state}</td>
                 <td>{run.observed_count ?? '—'}</td>
                 <td>{run.rejected_count ?? '—'}</td>
+                <td>{run.feed_code === 'PAYMENT_POSTINGS' && run.state === 'NEEDS_REVIEW' && (
+                  <button className="secondary table-action" disabled={busy} onClick={() => void replay(run)}>
+                    Replay corrected fixture
+                  </button>
+                )}</td>
               </tr>
             ))}</tbody>
           </table>

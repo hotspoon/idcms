@@ -59,3 +59,25 @@ export async function runFixture(
   if (!response.ok) throw new AuthError(response.status);
   return await response.json() as JobRunDetail;
 }
+
+export async function replayRun(
+  access: string,
+  runId: string,
+  fixture: 'payment-golden',
+  reason: string,
+  request = fetch,
+) {
+  const response = await request('/api/v1/job-runs/' + encodeURIComponent(runId) + '/replay', {
+    method: 'POST',
+    headers: {
+      Authorization: 'Bearer ' + access,
+      'Content-Type': 'application/json',
+      'X-IDCMS-CSRF': '1',
+      'Idempotency-Key': crypto.randomUUID(),
+    },
+    credentials: 'same-origin', cache: 'no-store', signal: AbortSignal.timeout(10000),
+    body: JSON.stringify({ fixture, reason }),
+  });
+  if (!response.ok) throw new AuthError(response.status);
+  return await response.json() as JobRunDetail;
+}

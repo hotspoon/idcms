@@ -13,6 +13,7 @@ body { margin: 0; min-width: 320px; }
 .auth-panel form { margin-top: 1.75rem; }
 .auth-footnote { margin: 2rem 0 0; color: #718096; font-size: .8rem; }
 .fixture-actions { flex-wrap: wrap; }
+.table-action { padding: .45rem .65rem; font-size: .8rem; }
 .app-shell { min-height: 100vh; display: flex; }
 .sidebar { width: 250px; flex: 0 0 250px; display: flex; flex-direction: column; background: #1f2d3d; color: #c9d3df; }
 .brand { display: flex; align-items: center; gap: .7rem; min-height: 64px; padding: 0 1.25rem; color: #fff; text-decoration: none; font-size: 1.05rem; font-weight: 700; letter-spacing: .04em; border-bottom: 1px solid rgba(255,255,255,.08); }
