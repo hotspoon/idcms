@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-28
 Current phase: P2 — Data engineering
-Status: IN_PROGRESS (local file contracts, staging and verified AFS/payment publication implemented; operator API and integration pending)
+Status: IN_PROGRESS (local file contracts, staging, verified publication and protected data-operations slice implemented; integration and orchestration pending)
 Next slice: P2.4 — protected data-operator API/UI, fixture runner, replay authorization and orchestration
 
 ## Toolchain check (2026-12-28)
@@ -18,7 +18,7 @@ Next slice: P2.4 — protected data-operator API/UI, fixture runner, replay auth
 |---|---|---|
 | P0 | PASSED | Local locks, 15 backend + 2 frontend tests, lint/typecheck/build and user-confirmed browser health |
 | P1 | PASSED | P1.1–P1.3 local checks passed; offline CI #8 and manual real SQL Server gate succeeded on the BIT equality fix (user-confirmed); final run metadata not supplied |
-| P2 | IN_PROGRESS | P2.1–P2.3 local contracts, staging and publication passed; operator API/UI and actual Oracle/MSSQL evidence pending |
+| P2 | IN_PROGRESS | P2.1–P2.3 passed and P2.4 operations subset passed; alerts, orchestration and actual Oracle/MSSQL evidence pending |
 | P3 | NOT_STARTED | Rule approval and allocation concurrency tests |
 | P4 | NOT_STARTED | PTP/reversal and approval workflow tests |
 | P5 | NOT_STARTED | DB security, scheduler and golden KPI tests |
@@ -33,7 +33,7 @@ All requirement IDs are defined in docs/01-requirements.md. P0 and P1 establish 
 | F01 | IN_PROGRESS | Argon2id, opaque sessions, /me and scoped case list/detail/history local checks; P1 MSSQL gate passed (user-confirmed); later protected endpoints pending |
 | F02 | IN_PROGRESS | Synthetic customer/account/snapshot, masked scoped reads and as-of history, verified snapshot lifecycle; contact notes pending |
 | F03 | IN_PROGRESS | Fictional customer/ILREP typed contracts; real Oracle integration NOT_RUN |
-| F04 | IN_PROGRESS | Strict AFS/payment manifest and CSV, source controls and durable staging; payment facts and reference/reversal reconciliation pending |
+| F04 | IN_PROGRESS | Strict AFS/payment manifest and CSV, source controls, durable staging and immutable payment facts; customer/ILREP and late-feed reconciliation pending |
 | F05 | IN_PROGRESS | Durable preflight, publication, checkpoint, lease and replay linkage implemented; operator orchestration pending |
 | F06 | NOT_STARTED | — |
 | F07 | NOT_STARTED | — |
@@ -45,7 +45,7 @@ All requirement IDs are defined in docs/01-requirements.md. P0 and P1 establish 
 | F13 | IN_PROGRESS | Auth, seed, case read/change audit and effective history; DB permissions/integrity pending |
 | F14 | IN_PROGRESS | Identity, case and history schema migrations plus T-SQL preview; real MSSQL P1 migration/test gate passed (user-confirmed); tuning and stored procedures pending |
 | F15 | NOT_STARTED | — |
-| F16 | IN_PROGRESS | Read-only preflight CLI and generated feed JSON schemas; run API/UI/scheduler pending |
+| F16 | IN_PROGRESS | Read-only preflight CLI, generated feed schemas, protected run/replay API and data-operations UI; scheduler and alerts pending |
 | F17 | NOT_STARTED | — |
 | F18 | NOT_STARTED | — |
 | F19 | NOT_STARTED | — |
@@ -73,7 +73,7 @@ User authorized continued phases and local commits (no push) on 2026-12-28.
 
 Changed: backend/app/modules/ingestion (contracts, files, preflight, CLI, models, staging, publication, protected operations router/schemas), migrations 0005_staging through 0007_operation_keys, readiness/migration metadata tests, feed contract/staging/publication/operations tests, SQL Server staging test, frontend data-operations panel, generated OpenAPI, contracts/feeds JSON schemas and hashed fixtures, README and affected docs. No existing active database was migrated or seeded. See [P2 local evidence](docs/evidence/p2-file-staging.md).
 
-Only format-valid candidates are staged; source counts include identical repeats. Verified AFS and payment runs now publish atomically from RECONCILING to SUCCESS, persist immutable payment facts, enforce account/reversal references, and advance a contiguous feed checkpoint under a database lease. ILREP/customer source adapters, cross-feed readiness, operator authorization and browser routes remain pending. No staging or publication route is exposed to browser clients. Correction review is an explicit trusted internal flag, not client authorization; future API must enforce role, idempotency and audited reason.
+Only format-valid candidates are staged; source counts include identical repeats. Verified AFS and payment runs now publish atomically from RECONCILING to SUCCESS, persist immutable payment facts, enforce account/reversal references, and advance a contiguous feed checkpoint under a database lease. Protected data-operations routes expose masked run/reject/replay state to authorized operators and auditors. ILREP/customer source adapters, cross-feed readiness, alerts and scheduler orchestration remain pending. Correction review is enforced through role, durable idempotency and audited replay context.
 
 Git: attempted P1 documentation commit, failed because the workspace protects .git/index.lock (Operation not permitted). Prior changes retained. No push.
 
@@ -94,7 +94,7 @@ Git: attempted P1 documentation commit, failed because the workspace protects .g
 | `backend/.venv/Scripts/pytest.exe -q backend/tests/test_identity_migration.py backend/tests/test_feed_contracts.py backend/tests/test_feed_staging.py backend/tests/test_feed_publication.py` | PASS — 63 tests |
 | `backend/.venv/Scripts/ruff.exe check backend/app/modules/ingestion backend/tests/test_feed_publication.py` | PASS |
 | `backend/.venv/Scripts/ruff.exe format --check backend/app/modules/ingestion backend/tests/test_feed_publication.py` | PASS |
-| `python -m alembic -c backend/alembic.ini -x dialect=sqlite upgrade head --sql` | PASS — revision 0006 publication DDL preview |
+| `python -m alembic -c backend/alembic.ini -x dialect=sqlite upgrade head --sql` | PASS — revision 0007 operation-key DDL preview |
 | `python -m alembic -c backend/alembic.ini -x dialect=mssql upgrade head --sql` | PASS — publication/checkpoint/payment DDL preview |
 | `backend/.venv/Scripts/pytest.exe -q backend/tests` | PASS — 104 passed, 2 explicit SQL Server skips, 1 existing Starlette/httpx deprecation warning |
 | Real Oracle integration | NOT_RUN — required before phase acceptance |
@@ -179,4 +179,4 @@ See [P1.3b evidence](docs/evidence/p1-history-lifecycle.md), [P1.3a evidence](do
 
 ## Next step
 
-P2.4: implement protected data-operator API/UI, fixture runner, replay authorization and complete CLI orchestration. P2 remains IN_PROGRESS; customer/ILREP source adapters, actual Oracle view/grant tests and real SQL Server P2 publication gate are NOT_RUN. No cloud connections or active DB changes. No push.
+P2.4: finish alerts and complete CLI orchestration around the protected data-operator API/UI. P2 remains IN_PROGRESS; customer/ILREP source adapters, actual Oracle view/grant tests and real SQL Server P2 publication gate are NOT_RUN. No cloud connections or active DB changes. No push.
