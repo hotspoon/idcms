@@ -137,14 +137,26 @@ export function App() {
   }
 
   return (
-    <>
-      <header>
-        <div className="brand">IDCMS</div>
-        <span className="environment">Local · Synthetic demo</span>
-      </header>
-      <main>
+    <div className="app-shell">
+      <aside className="sidebar" aria-label="Primary navigation">
+        <a className="brand" href="#top" aria-label="IDCMS home"><span className="brand-mark">ID</span><span>IDCMS</span></a>
+        <div className="sidebar-label">WORKSPACE</div>
+        <nav>
+          <a className="nav-item active" href="#overview">Overview</a>
+          <a className="nav-item" href="#cases">Collection cases</a>
+          <a className="nav-item" href="#status">System status</a>
+        </nav>
+        <div className="sidebar-footer">Synthetic environment<br /><strong>Local development</strong></div>
+      </aside>
+      <div className="app-main" id="top">
+        <header className="topbar">
+          <div><span className="eyebrow">Operations console</span><strong>IDCMS</strong></div>
+          <span className="environment"><span className="environment-dot" /> Local · Synthetic demo</span>
+        </header>
+        <main>
+          <div className="page-heading" id="overview"><span className="eyebrow">Portfolio operations</span><h1>Collection workspace</h1><p>Review authorized cases and monitor the local service boundary.</p></div>
         {initializing ? <section aria-live="polite">Checking session…</section> : session ? (
-          <section aria-labelledby="identity-heading">
+          <section className="content-card" aria-labelledby="identity-heading">
             <div className="section-heading">
               <div>
                 <h1 id="identity-heading">Signed in</h1>
@@ -160,7 +172,7 @@ export function App() {
             {error && <p className="notice" role="alert">{error}</p>}
           </section>
         ) : (
-          <section className="signin" aria-labelledby="login-heading">
+          <section className="content-card signin" aria-labelledby="login-heading">
             <h1 id="login-heading">Sign in to IDCMS</h1>
             <p>Use a synthetic identity created through the local provisioning command.</p>
             <form onSubmit={login}>
@@ -173,9 +185,10 @@ export function App() {
             </form>
           </section>
         )}
-        {session && session.actor.roles.some(role => ['COLLECTOR', 'TEAM_SUPERVISOR', 'AUDITOR'].includes(role)) && <CaseQueue key={session.access} access={session.access} />}
-        <SystemStatus />
+        {session && session.actor.roles.some(role => ['COLLECTOR', 'TEAM_SUPERVISOR', 'AUDITOR'].includes(role)) && <div id="cases"><CaseQueue key={session.access} access={session.access} /></div>}
+        <div id="status"><SystemStatus /></div>
       </main>
-    </>
+      </div>
+    </div>
   );
 }
