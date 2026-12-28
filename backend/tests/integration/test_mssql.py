@@ -106,7 +106,7 @@ def sql_server():
                             "CAST(SERVERPROPERTY('ProductVersion') AS nvarchar(128))"
                         )
                     ).one()
-                    assert "Developer" in edition and name == "idcms-p1-sql"
+                    assert "Developer" in edition and name == "idcms-p2-sql"
                     assert connection.scalar(text("SELECT DB_ID('idcms_p1_ci')")) is None
                     connection.execute(text("CREATE DATABASE idcms_p1_ci"))
                     print(f"Real SQL Server {edition}, version {version}")
