@@ -1,9 +1,6 @@
 from collections.abc import Callable
 from datetime import datetime, timedelta
 from time import sleep
-from typing import TypeVar
-
-T = TypeVar("T")
 
 
 def should_run(now: datetime, last_run: datetime | None, interval: timedelta) -> bool:
@@ -12,7 +9,7 @@ def should_run(now: datetime, last_run: datetime | None, interval: timedelta) ->
     return last_run is None or now - last_run >= interval
 
 
-def run_bounded(
+def run_bounded[T](
     operation: Callable[[], T], *, max_attempts: int = 3, delay_seconds: float = 0
 ) -> T:
     if max_attempts < 1:
