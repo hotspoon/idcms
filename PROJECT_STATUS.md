@@ -1,9 +1,9 @@
 # Project status
 
 Last updated: 2026-12-29
-Current phase: P2 - Data engineering integration gate
-Status: IN_PROGRESS (real SQL Server P2 workflow passed by user report; protected Oracle view/grant integration remains pending)
-Next slice: run the protected Oracle view/grant integration test, then update P2 acceptance evidence
+Current phase: P3 - Configurable rules and auto allocation
+Status: IN_PROGRESS (P2 SQL Server integration passed by user report; Oracle integration remains NOT_RUN/BLOCKED, P3 implementation continues locally)
+Next slice: P3 protected API/UI workflow and real MSSQL allocation concurrency gate
 
 ## Toolchain check (2026-12-28)
 
@@ -18,7 +18,7 @@ Next slice: run the protected Oracle view/grant integration test, then update P2
 |---|---|---|
 | P0 | PASSED | Local locks, 15 backend + 2 frontend tests, lint/typecheck/build and user-confirmed browser health |
 | P1 | PASSED | P1.1–P1.3 local checks passed; offline CI #8 and manual real SQL Server gate succeeded on the BIT equality fix (user-confirmed); final run metadata not supplied |
-| P2 | IN_PROGRESS | SQL Server publication/lease workflow passed by user report; protected Oracle view/grant evidence pending |
+| P2 | BLOCKED | SQL Server publication/lease workflow passed by user report; Oracle view/grant integration NOT_RUN because Oracle image setup is unavailable |
 | P3 | IN_PROGRESS | Rule lifecycle, scoring and capacity-aware allocation implemented; API/UI and concurrency gate pending |
 | P4 | IN_PROGRESS | PTP, payment matching and simulated settlement approval services/migrations added; API/UI and concurrency gate pending |
 | P5 | IN_PROGRESS | KPI aggregation and audit digest helper added; scheduler, DB security, encryption and performance gates pending |
@@ -187,7 +187,7 @@ See [P1.3b evidence](docs/evidence/p1-history-lifecycle.md), [P1.3a evidence](do
 
 ## Next step
 
-P2.5 next step: run the protected Oracle view/grant test. SQL Server publication/lease integration is recorded as PASS by user report. P2 remains IN_PROGRESS until Oracle evidence is available. No cloud connections or active DB changes.
+P2 Oracle gate remains NOT_RUN/BLOCKED. SQL Server publication/lease integration is recorded as PASS by user report. Offline P3-P6 work may continue without waiving the Oracle gate. No cloud connections or active DB changes.
 
 ## P3-P6 continuation update (2026-12-29)
 
