@@ -22,7 +22,7 @@ Next slice: P5 audit integrity verification, KPI evidence and recovery runbook
 | P3 | IN_PROGRESS | Rule lifecycle, scoring, capacity-aware allocation and protected rules/allocation APIs implemented; UI and real MSSQL concurrency gate pending |
 | P4 | IN_PROGRESS | PTP, payment matching, settlement approval services/APIs and case workflow UI implemented; reversal, concurrency and MSSQL gate pending |
 | P5 | IN_PROGRESS | KPI aggregation, audit digest and durable outbox retry slice implemented; scheduler, DB security, encryption and performance gates pending |
-| P6 | IN_PROGRESS | Local evidence note added; end-to-end demo, benchmark and external integration evidence pending |
+| P6 | IN_PROGRESS | Reproducible offline demo runbook and local evidence bundle added; external integration, measured benchmark and recovery evidence pending |
 
 ## Requirement evidence
 
@@ -214,6 +214,10 @@ P2 Oracle gate remains NOT_RUN/BLOCKED. SQL Server publication/lease integration
 
 - Protected PTP create/match and settlement request/decision endpoints added with collector, data-operator, supervisor and approval-officer role checks.
 - Backend regression after P4 API slice: 116 passed, 5 explicit skips, 1 existing Starlette/httpx warning. Ruff check and format checks PASS.
+
+## P6 local release evidence (2026-12-29)
+
+- Added `docs/evidence/p6-local-release.md` with offline demo commands, verified test counts and explicit limitations.
 
 ## P3 concurrency hardening (2026-12-29)
 
