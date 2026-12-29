@@ -92,9 +92,12 @@ def test_upgrade_idempotent_and_models_match(migrated: Connection) -> None:
         "operation_key",
         "operational_alert",
         "rule_version",
+        "promise_to_pay",
+        "payment_match",
+        "approval_request",
     }
     assert migrated.execute(text("SELECT version_num FROM alembic_version")).scalar_one() == (
-        "0009_rules_allocation"
+        "0010_ptp_approvals"
     )
 
 
