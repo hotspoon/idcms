@@ -202,6 +202,7 @@ P2 Oracle gate remains NOT_RUN/BLOCKED. SQL Server publication/lease integration
 - Added bounded scheduler interval/retry utility with tests. Scheduler retry test PASS and Ruff PASS.
 - Added AES-256-GCM envelope encryption helper with associated data, tamper detection and key rotation tests. Backend regression: 119 passed, 5 explicit skips, 1 existing warning.
 - Added audit digest verification for reorder/mutation detection. Backend regression: 120 passed, 5 explicit skips, 1 existing warning.
+- Added golden KPI helpers for explicit cure-rate denominators, missing-end counts and complete roll-rate matrices. Backend regression: 122 passed, 5 explicit skips, 1 existing warning.
 - Backend regression after outbox slice: 117 passed, 5 explicit skips, 1 existing Starlette/httpx warning. Ruff check and format checks PASS.
 
 ## P4 workflow UI slice (2026-12-29)
