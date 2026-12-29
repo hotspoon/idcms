@@ -41,10 +41,11 @@ def test_rule_maker_checker_and_stale_payload(tmp_path: Path):
         assert row.state == "SUBMITTED"
         approve(session, checker, row.id, 2, now)
         assert row.state == "APPROVED"
+        rule_id = row.id
     with factory.begin() as session:
         assert evaluate(payload, dpd=45, overdue_amount=1000) == ("LATE", 51)
         try:
-            approve(session, checker, row.id, 2, now)
+            approve(session, checker, rule_id, 2, now)
         except ValueError:
             pass
         else:
@@ -100,6 +101,7 @@ def test_allocation_is_deterministic_and_respects_capacity(tmp_path: Path):
                     account_id=account_id,
                     report_date=now.date(),
                     source_revision=1,
+                    oldest_unpaid_due_date=now.date(),
                     overdue_amount=Decimal("1"),
                     outstanding_amount=Decimal("2"),
                     dpd=1,
@@ -117,6 +119,6 @@ def test_allocation_is_deterministic_and_respects_capacity(tmp_path: Path):
             ]
         )
         assignment = allocate(session, case_id, [second, first], now)
-        assert assignment.collector_id == first
+        assert assignment.collector_id == min((first, second), key=str)
         assert session.scalar(select(Assignment.id).where(Assignment.case_id == case_id))
     engine.dispose()
