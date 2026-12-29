@@ -20,7 +20,7 @@ Next slice: P3 protected API/UI workflow and real MSSQL allocation concurrency g
 | P1 | PASSED | P1.1–P1.3 local checks passed; offline CI #8 and manual real SQL Server gate succeeded on the BIT equality fix (user-confirmed); final run metadata not supplied |
 | P2 | BLOCKED | SQL Server publication/lease workflow passed by user report; Oracle view/grant integration NOT_RUN because Oracle image setup is unavailable |
 | P3 | IN_PROGRESS | Rule lifecycle, scoring, capacity-aware allocation and protected rules/allocation APIs implemented; UI and real MSSQL concurrency gate pending |
-| P4 | IN_PROGRESS | PTP, payment matching and simulated settlement approval services/migrations added; API/UI and concurrency gate pending |
+| P4 | IN_PROGRESS | PTP, payment matching, settlement approval services and protected APIs implemented; UI, reversal/concurrency and MSSQL gate pending |
 | P5 | IN_PROGRESS | KPI aggregation and audit digest helper added; scheduler, DB security, encryption and performance gates pending |
 | P6 | IN_PROGRESS | Local evidence note added; end-to-end demo, benchmark and external integration evidence pending |
 
@@ -196,7 +196,7 @@ P2 Oracle gate remains NOT_RUN/BLOCKED. SQL Server publication/lease integration
 - P5/P6 added KPI aggregation, audit digest helper and local evidence note. API/UI wiring, scheduler restart, DB permission/encryption proof, real MSSQL/Oracle gates, benchmark and end-to-end demo remain pending.
 - Ruff check and format checks PASS for the changed backend slices. Backend suite `backend/.venv/Scripts/pytest.exe -q backend/tests` PASS - 116 passed, 3 explicit SQL Server skips, 1 existing Starlette/httpx warning. Ruff check and format checks PASS. Oracle/MSSQL external gates and frontend rerun remain pending.
 
-## P3 API slice (2026-12-29)`r`n`r`n- Protected rule version list/draft/submit/approve/activate endpoints and team-scoped allocation endpoint added. OpenAPI regenerated.`r`n- Backend regression after P3 API slice: 116 passed, 5 explicit skips, 1 existing Starlette/httpx warning. Ruff check and format checks PASS.`r`n`r`n## Oracle integration preparation (2026-12-29)
+## P4 API slice (2026-12-29)`r`n`r`n- Protected PTP create/match and settlement request/decision endpoints added with collector, data-operator, supervisor and approval-officer role checks.`r`n- Backend regression after P4 API slice: 116 passed, 5 explicit skips, 1 existing Starlette/httpx warning. Ruff check and format checks PASS.`r`n`r`n## P3 API slice (2026-12-29)`r`n`r`n- Protected rule version list/draft/submit/approve/activate endpoints and team-scoped allocation endpoint added. OpenAPI regenerated.`r`n- Backend regression after P3 API slice: 116 passed, 5 explicit skips, 1 existing Starlette/httpx warning. Ruff check and format checks PASS.`r`n`r`n## Oracle integration preparation (2026-12-29)
 
 - Added `contracts/oracle/setup_synthetic.sql` for isolated Oracle Free/Developer owner tables, synthetic rows, owner views and reader grants.
 - Added guarded `backend/tests/integration/test_oracle.py`. It runs only with `IDCMS_ORACLE_CI=1` and explicit reader connection variables, checks view extraction and denies base-table/DML access.
