@@ -1,9 +1,9 @@
 # Project status
 
 Last updated: 2026-12-29
-Current phase: P6 - Portfolio release
-Status: IN_PROGRESS (P3-P5 local slices committed and pushed; P6 evidence note and documentation updated, required integration and benchmark evidence still pending)
-Next slice: run the available regression suite after repairing the local Python environment, then complete Oracle/MSSQL and benchmark evidence
+Current phase: P2 - Data engineering integration gate
+Status: IN_PROGRESS (real SQL Server P2 workflow passed by user report; protected Oracle view/grant integration remains pending)
+Next slice: run the protected Oracle view/grant integration test, then update P2 acceptance evidence
 
 ## Toolchain check (2026-12-28)
 
@@ -18,7 +18,7 @@ Next slice: run the available regression suite after repairing the local Python 
 |---|---|---|
 | P0 | PASSED | Local locks, 15 backend + 2 frontend tests, lint/typecheck/build and user-confirmed browser health |
 | P1 | PASSED | P1.1–P1.3 local checks passed; offline CI #8 and manual real SQL Server gate succeeded on the BIT equality fix (user-confirmed); final run metadata not supplied |
-| P2 | IN_PROGRESS | P2.1-P2.5 local slices passed; actual Oracle/MSSQL evidence pending |
+| P2 | IN_PROGRESS | SQL Server publication/lease workflow passed by user report; protected Oracle view/grant evidence pending |
 | P3 | IN_PROGRESS | Rule lifecycle, scoring and capacity-aware allocation implemented; API/UI and concurrency gate pending |
 | P4 | IN_PROGRESS | PTP, payment matching and simulated settlement approval services/migrations added; API/UI and concurrency gate pending |
 | P5 | IN_PROGRESS | KPI aggregation and audit digest helper added; scheduler, DB security, encryption and performance gates pending |
@@ -70,7 +70,7 @@ User authorized continued phases and local commits (no push) on 2026-12-28.
 - [x] P2.3 — canonical AFS/payment publication with account and reversal-reference checks, identical/conflicting duplicate handling, feed leases with fencing tokens, contiguous checkpoints and atomic success transition.
 - [x] P2.4 — protected data-operator API and UI, allowlisted fixture runner, durable idempotency, reviewed replay, operational alerts and local CLI orchestration.
 - [x] P2.5 local contract slice — synthetic Oracle owner-view DDL with SELECT-only grants, bound keyset readers for customer/ILREP, explicit high-water snapshot boundary, DB-API date/decimal normalization, and fake-view pagination/error tests.
-- [ ] P2.5 integration gate — protected Oracle instance and real MSSQL publication/concurrency runner. SQL Server publication/lease integration test and refreshed workflow are prepared but NOT RUN without an x86-64 SQL Server runner. Oracle instance/grant test remains NOT RUN.
+- [ ] P2.5 integration gate — SQL Server publication/lease workflow passed by user report. Protected Oracle instance/grant test remains NOT RUN.
 
 Changed: backend/app/modules/ingestion (contracts, files, preflight, CLI, models, staging, publication, Oracle reader, protected operations router/schemas), migrations 0005_staging through 0008_operational_alerts, feed contract/staging/publication/operations/Oracle reader tests, frontend data-operations panel, generated OpenAPI, contracts/feeds JSON schemas and hashed fixtures, synthetic Oracle view/grant script, README and affected docs. No existing active database was migrated or seeded. See [P2 local evidence](docs/evidence/p2-file-staging.md) and [Oracle reader evidence](docs/evidence/p2-oracle-reader.md).
 
@@ -84,7 +84,7 @@ Git: attempted P1 documentation commit, failed because the workspace protects .g
 |---|---|
 | `backend/.venv/bin/pytest -q` (from backend using .venv/bin/pytest) | PASS — 103 passed, 2 explicit SQL Server skips, 1 existing TestClient warning |
 | Ruff check and format check | PASS — 49 files formatted |
-| Alembic metadata/upgrade, forward-only and MSSQL DDL preview | PASS locally; real SQL Server P2 NOT_RUN |
+| Alembic metadata/upgrade, forward-only and MSSQL DDL preview | PASS locally; real SQL Server P2 workflow PASS by user report |
 | CLI golden payment / rejected payment / AFS | PASS / expected rejection (exit 1) / PASS; all unpublished |
 | `git diff --check` | PASS |
 | `cd frontend; npm run typecheck; npm test -- --run; npm run build; npm run lint` | PASS — 9 frontend tests, typecheck, Vite build and ESLint |
@@ -187,7 +187,7 @@ See [P1.3b evidence](docs/evidence/p1-history-lifecycle.md), [P1.3a evidence](do
 
 ## Next step
 
-P2.5 integration gate: run the protected Oracle view/grant test and the existing real SQL Server publication/concurrency workflow on their approved x86-64 runners. P2 remains IN_PROGRESS until the required integration gates pass. No cloud connections or active DB changes.
+P2.5 next step: run the protected Oracle view/grant test. SQL Server publication/lease integration is recorded as PASS by user report. P2 remains IN_PROGRESS until Oracle evidence is available. No cloud connections or active DB changes.
 
 ## P3-P6 continuation update (2026-12-29)
 
