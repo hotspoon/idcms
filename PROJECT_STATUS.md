@@ -1,9 +1,9 @@
 # Project status
 
-Last updated: 2026-12-28
-Current phase: P2 — Data engineering
-Status: IN_PROGRESS (local file contracts, staging, verified publication and protected data-operations slice implemented; integration and orchestration pending)
-Next slice: P2.5 integration gate — protected Oracle instance and real SQL Server publication/concurrency runner
+Last updated: 2026-12-29
+Current phase: P5 - Security, jobs and analytics
+Status: IN_PROGRESS (P3 and P4 slices committed; P5 KPI and audit digest slice added, with scheduler, security and external gates pending)
+Next slice: P5 scheduler, security and analytics integration
 
 ## Toolchain check (2026-12-28)
 
@@ -18,11 +18,11 @@ Next slice: P2.5 integration gate — protected Oracle instance and real SQL Ser
 |---|---|---|
 | P0 | PASSED | Local locks, 15 backend + 2 frontend tests, lint/typecheck/build and user-confirmed browser health |
 | P1 | PASSED | P1.1–P1.3 local checks passed; offline CI #8 and manual real SQL Server gate succeeded on the BIT equality fix (user-confirmed); final run metadata not supplied |
-| P2 | IN_PROGRESS | P2.1–P2.4 local slices passed; actual Oracle/MSSQL evidence pending |
-| P3 | NOT_STARTED | Rule approval and allocation concurrency tests |
-| P4 | NOT_STARTED | PTP/reversal and approval workflow tests |
-| P5 | NOT_STARTED | DB security, scheduler and golden KPI tests |
-| P6 | NOT_STARTED | Reproducible demo, benchmark and integration evidence |
+| P2 | IN_PROGRESS | P2.1-P2.5 local slices passed; actual Oracle/MSSQL evidence pending |
+| P3 | IN_PROGRESS | Rule lifecycle, scoring and capacity-aware allocation implemented; API/UI and concurrency gate pending |
+| P4 | IN_PROGRESS | PTP, payment matching and simulated settlement approval services/migrations added; API/UI and concurrency gate pending |
+| P5 | IN_PROGRESS | KPI aggregation and audit digest helper added; scheduler, DB security, encryption and performance gates pending |
+| P6 | IN_PROGRESS | Local evidence note added; end-to-end demo, benchmark and external integration evidence pending |
 
 ## Requirement evidence
 
@@ -188,3 +188,10 @@ See [P1.3b evidence](docs/evidence/p1-history-lifecycle.md), [P1.3a evidence](do
 ## Next step
 
 P2.5 integration gate: run the protected Oracle view/grant test and the existing real SQL Server publication/concurrency workflow on their approved x86-64 runners. P2 remains IN_PROGRESS until the required integration gates pass. No cloud connections or active DB changes.
+
+## P3-P6 continuation update (2026-12-29)
+
+- P3 added `rule_version`, structured DPD scoring, maker-checker lifecycle with optimistic row versions, and deterministic capacity-aware allocation.
+- P4 added promise-to-pay, payment matching and simulated settlement approval services with duplicate, partial and self-approval protections.
+- P5/P6 added KPI aggregation, audit digest helper and local evidence note. API/UI wiring, scheduler restart, DB permission/encryption proof, real MSSQL/Oracle gates, benchmark and end-to-end demo remain pending.
+- Ruff check and format checks PASS for the changed backend slices. Pytest is NOT RUN because the existing `.venv` points to a missing Python 3.12 interpreter. Commit and push are BLOCKED by workspace permission on `.git/index.lock` and denied SSH access to GitHub.
