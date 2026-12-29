@@ -89,11 +89,12 @@ def engine_for(database: str, *, admin: bool = False):
     return engine
 
 
-@pytest.fixture(scope="module")
+@pytest.fixture
 def sql_server():
     assert platform.system() == "Linux" and platform.machine() == "x86_64"
     assert os.environ.get("IDCMS_MSSQL_PASSWORD"), "Missing CI-generated password"
     master = engine_for("master", admin=True)
+    database = f"idcms_ci_{uuid4().hex[:12]}"
     try:
         deadline = time.monotonic() + 120
         while True:
@@ -107,8 +108,11 @@ def sql_server():
                         )
                     ).one()
                     assert "Developer" in edition and name == "idcms-p2-sql"
-                    assert connection.scalar(text("SELECT DB_ID('idcms_p1_ci')")) is None
-                    connection.execute(text("CREATE DATABASE idcms_p1_ci"))
+                    assert (
+                        connection.scalar(text("SELECT DB_ID(:database)"), {"database": database})
+                        is None
+                    )
+                    connection.execute(text(f"CREATE DATABASE [{database}]"))
                     print(f"Real SQL Server {edition}, version {version}")
                 break
             except OperationalError:
@@ -117,11 +121,20 @@ def sql_server():
                 time.sleep(3)
     finally:
         master.dispose()
-    engine = engine_for("idcms_p1_ci")
+    engine = engine_for(database)
     try:
         yield engine
     finally:
         engine.dispose()
+        cleanup = engine_for("master", admin=True)
+        try:
+            with cleanup.begin() as connection:
+                connection.execute(
+                    text(f"ALTER DATABASE [{database}] SET SINGLE_USER WITH ROLLBACK IMMEDIATE")
+                )
+                connection.execute(text(f"DROP DATABASE [{database}]"))
+        finally:
+            cleanup.dispose()
 
 
 def migration(engine, revision):
