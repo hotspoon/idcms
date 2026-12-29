@@ -1,9 +1,9 @@
 # Project status
 
 Last updated: 2026-12-29
-Current phase: P5 - Security, jobs and analytics
-Status: IN_PROGRESS (P3-P5 local slices implemented and committed; Oracle, real MSSQL concurrency, DB permissions, scheduler operations and benchmark evidence remain pending)
-Next slice: P5 audit integrity verification, KPI evidence and recovery runbook
+Current phase: P6 - Portfolio release closeout
+Status: IN_PROGRESS (local portfolio release checks pass; Oracle and selected real-database/performance gates remain external limitations)
+Next slice: optional external Oracle/concurrency/performance evidence; no further local blocker
 
 ## Toolchain check (2026-12-28)
 
@@ -234,3 +234,12 @@ P2 Oracle gate remains NOT_RUN/BLOCKED. SQL Server publication/lease integration
 - Added `contracts/oracle/setup_synthetic.sql` for isolated Oracle Free/Developer owner tables, synthetic rows, owner views and reader grants.
 - Added guarded `backend/tests/integration/test_oracle.py`. It runs only with `IDCMS_ORACLE_CI=1` and explicit reader connection variables, checks view extraction and denies base-table/DML access.
 - Local Oracle contract plus guarded integration collection: 42 passed, 2 skipped. Real Oracle evidence remains NOT_RUN until an Oracle instance is supplied.
+
+
+## Local portfolio closeout (2026-12-29)
+
+- Backend: 122 passed, 5 explicit SQL Server/Oracle skips, 1 existing Starlette/httpx warning.
+- Ruff check and format: PASS.
+- Frontend: 10 tests passed, typecheck PASS, lint PASS, production build PASS.
+- P3-P6 local implementation slices, OpenAPI, workflow UI, outbox, scheduler retry, encryption, audit verification, KPI helpers and offline release runbook are committed and pushed.
+- Remaining limitations are external evidence only. Oracle protected integration, real P3/P4 MSSQL concurrency, DB permission proof, Vault/TDE provider verification, measured benchmark and recovery drill are not claimed as passed.
