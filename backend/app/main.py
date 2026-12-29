@@ -21,6 +21,7 @@ from app.modules.cases.router import router as cases_router
 from app.modules.identity.router import router as identity_router
 from app.modules.identity.service import AuthService, utc_now
 from app.modules.ingestion.router import router as ingestion_router
+from app.modules.ptp.router import router as ptp_router
 from app.modules.rules.router import router as rules_router
 
 
@@ -113,6 +114,7 @@ def create_app(
     application.include_router(ingestion_router)
     application.include_router(rules_router)
     application.include_router(allocation_router)
+    application.include_router(ptp_router)
 
     @application.get("/api/v1/health/live", response_model=Health)
     def live() -> Health:
