@@ -215,6 +215,11 @@ P2 Oracle gate remains NOT_RUN/BLOCKED. SQL Server publication/lease integration
 - Protected PTP create/match and settlement request/decision endpoints added with collector, data-operator, supervisor and approval-officer role checks.
 - Backend regression after P4 API slice: 116 passed, 5 explicit skips, 1 existing Starlette/httpx warning. Ruff check and format checks PASS.
 
+## P3 concurrency hardening (2026-12-29)
+
+- Allocation now locks the case and collector rows in stable UUID order before recalculating active load, reducing concurrent capacity overrun risk on SQL Server.
+- Backend regression: 122 passed, 5 explicit skips, 1 existing warning.
+
 ## P3 API slice (2026-12-29)
 
 - Protected rule version list/draft/submit/approve/activate endpoints and team-scoped allocation endpoint added. OpenAPI regenerated.

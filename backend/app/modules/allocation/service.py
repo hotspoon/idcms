@@ -17,7 +17,7 @@ class AllocationConflict(ValueError):
 def allocate(
     session: Session, case_id: UUID, collector_ids: list[UUID], now: datetime
 ) -> Assignment:
-    case = session.get(CaseRecord, case_id)
+    case = session.scalar(select(CaseRecord).where(CaseRecord.id == case_id).with_for_update())
     if case is None or case.status != "OPEN":
         raise AllocationConflict("case is not open")
     if session.scalar(
@@ -25,7 +25,10 @@ def allocate(
     ):
         raise AllocationConflict("case already assigned")
     candidates = session.scalars(
-        select(AppUser).where(AppUser.id.in_(collector_ids), AppUser.enabled.is_(True))
+        select(AppUser)
+        .where(AppUser.id.in_(collector_ids), AppUser.enabled.is_(True))
+        .order_by(AppUser.id)
+        .with_for_update()
     ).all()
     ranked = []
     for user in candidates:
