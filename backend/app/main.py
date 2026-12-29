@@ -44,7 +44,7 @@ def create_app(
         required_revision = (
             None
             if test_engine is None and config.database_url == "sqlite+pysqlite:///:memory:"
-            else "0008_operational_alerts"
+            else "0009_rules_allocation"
         )
         application.state.readiness_check = (
             readiness_check
