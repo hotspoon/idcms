@@ -250,7 +250,7 @@ export function App() {
             <button className="secondary" disabled={busy} onClick={renew}>Refresh session</button>
             {error && <p className="notice" role="alert">{error}</p>}
           </section>
-        {session.actor.roles.some(role => ['COLLECTOR', 'TEAM_SUPERVISOR', 'AUDITOR'].includes(role)) && <div id="cases"><CaseQueue key={session.access} access={session.access} /></div>}
+        {session.actor.roles.some(role => ['COLLECTOR', 'TEAM_SUPERVISOR', 'AUDITOR'].includes(role)) && <div id="cases"><CaseQueue key={session.access} access={session.access} roles={session.actor.roles} /></div>}
         {session.actor.roles.includes('DATA_OPERATOR') && <DataOperations access={session.access} />}
         <div id="status"><SystemStatus /></div>
       </main>

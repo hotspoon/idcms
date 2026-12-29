@@ -71,6 +71,12 @@ button.secondary { background: #fff; color: #2879a5; border: 1px solid #3c8dbc; 
 .case-detail h2 { margin: 0; font-size: 1.2rem; }
 select { font: inherit; padding: .45rem; border: 1px solid #9aabba; border-radius: 3px; background: white; }
 .case-history { border-top: 1px solid #dce3ea; margin-top: 1rem; padding-top: .7rem; }
+.workflow-panel { border-top: 1px solid #dce3ea; margin-top: 1rem; padding-top: 1rem; }
+.workflow-panel h3 { margin: .25rem 0 1rem; font-size: 1rem; }
+.workflow-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .7rem; align-items: end; }
+.workflow-grid label { font-size: .85rem; font-weight: 600; }
+.workflow-grid input { margin: 0; }
+.workflow-grid button { align-self: end; }
 .case-history h3 { font-size: 1rem; margin: .5rem 0; }
 .history-form { grid-template-columns: minmax(0, 1fr) auto; align-items: end; }
 .history-form label { grid-column: 1 / -1; }

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { AuthError } from './auth';
 import { CaseHistory } from './CaseHistory';
 import { getCase, listCases } from './cases';
+import { WorkflowPanel } from './WorkflowPanel';
 import type { CasePage, CaseStatus, CaseSummary } from './cases';
 
 const message = (error: unknown) =>
@@ -11,7 +12,7 @@ const message = (error: unknown) =>
       ? 'This case or queue is no longer available to you.'
       : 'Unable to load cases. Check the backend and retry.';
 
-export function CaseQueue({ access }: { access: string }) {
+export function CaseQueue({ access, roles = [] }: { access: string; roles?: string[] }) {
   const [status, setStatus] = useState<CaseStatus>('');
   const [cursor, setCursor] = useState<string | null>(null);
   const [page, setPage] = useState<CasePage | null>(null);
@@ -81,6 +82,7 @@ export function CaseQueue({ access }: { access: string }) {
           <div className="status-row"><dt>Status</dt><dd>{detail.status}</dd></div>
         </dl>}
         {detail && <CaseHistory key={detail.id} access={access} caseId={detail.id} />}
+        {detail && <WorkflowPanel access={access} caseId={detail.id} canPtp={roles.includes('COLLECTOR')} canSettle={roles.includes('TEAM_SUPERVISOR')} />}
       </div>}
     </section>
   );
