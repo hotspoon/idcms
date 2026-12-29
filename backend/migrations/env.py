@@ -9,6 +9,7 @@ from app.modules.cases import history_models  # noqa: F401
 from app.modules.cases import models as case_models  # noqa: F401
 from app.modules.identity import models  # noqa: F401
 from app.modules.ingestion import models as ingestion_models  # noqa: F401
+from app.modules.outbox import models as outbox_models  # noqa: F401
 from app.modules.ptp import models as ptp_models  # noqa: F401
 from app.modules.rules import models as rules_models  # noqa: F401
 

@@ -95,9 +95,10 @@ def test_upgrade_idempotent_and_models_match(migrated: Connection) -> None:
         "promise_to_pay",
         "payment_match",
         "approval_request",
+        "outbox_event",
     }
     assert migrated.execute(text("SELECT version_num FROM alembic_version")).scalar_one() == (
-        "0010_ptp_approvals"
+        "0011_outbox"
     )
 
 

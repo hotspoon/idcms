@@ -47,7 +47,7 @@ def create_app(
         required_revision = (
             None
             if test_engine is None and config.database_url == "sqlite+pysqlite:///:memory:"
-            else "0010_ptp_approvals"
+            else "0011_outbox"
         )
         application.state.readiness_check = (
             readiness_check
