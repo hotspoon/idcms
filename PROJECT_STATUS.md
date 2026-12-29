@@ -195,3 +195,9 @@ P2.5 next step: run the protected Oracle view/grant test. SQL Server publication
 - P4 added promise-to-pay, payment matching and simulated settlement approval services with duplicate, partial and self-approval protections.
 - P5/P6 added KPI aggregation, audit digest helper and local evidence note. API/UI wiring, scheduler restart, DB permission/encryption proof, real MSSQL/Oracle gates, benchmark and end-to-end demo remain pending.
 - Ruff check and format checks PASS for the changed backend slices. Backend suite `backend/.venv/Scripts/pytest.exe -q backend/tests` PASS - 116 passed, 3 explicit SQL Server skips, 1 existing Starlette/httpx warning. Ruff check and format checks PASS. Oracle/MSSQL external gates and frontend rerun remain pending.
+
+## Oracle integration preparation (2026-12-29)
+
+- Added `contracts/oracle/setup_synthetic.sql` for isolated Oracle Free/Developer owner tables, synthetic rows, owner views and reader grants.
+- Added guarded `backend/tests/integration/test_oracle.py`. It runs only with `IDCMS_ORACLE_CI=1` and explicit reader connection variables, checks view extraction and denies base-table/DML access.
+- Local Oracle contract plus guarded integration collection: 42 passed, 2 skipped. Real Oracle evidence remains NOT_RUN until an Oracle instance is supplied.

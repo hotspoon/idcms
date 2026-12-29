@@ -150,7 +150,7 @@ AFS accounts and payment events publish atomically only after lease, reference, 
 
 ### P2.5 — Oracle reader contract
 
-The local tree includes a synthetic Oracle owner-view script at `contracts/oracle/fake_views.sql` and a read-only adapter that uses bound keyset queries for customer and ILREP extraction. Run its focused checks with `backend/.venv/bin/pytest -q backend/tests/test_oracle_reader.py backend/tests/test_feed_contracts.py`. This proves the SQL, bind and pagination contract with a fake DB-API connection. It does not replace the protected Oracle view/grant integration or the real SQL Server publication/concurrency gate, which remain not run until their runners are available.
+The local tree includes synthetic Oracle setup scripts at `contracts/oracle/setup_synthetic.sql` and `contracts/oracle/fake_views.sql`. Run `setup_synthetic.sql` as `IDCMS_OWNER` in an isolated Oracle Free/Developer database after creating `IDCMS_READER` with `CREATE SESSION` only. Set `IDCMS_ORACLE_CI=1`, `IDCMS_ORACLE_CONNECT_STRING`, `IDCMS_ORACLE_USERNAME` and `IDCMS_ORACLE_PASSWORD`, then run `cd backend; uv run --locked --no-sync pytest -q tests/integration/test_oracle.py`. The real gate verifies view extraction, snapshot bounds, base-table denial and DML denial. Without those environment variables the test is skipped. The focused offline checks remain `backend/.venv/bin/pytest -q backend/tests/test_oracle_reader.py backend/tests/test_feed_contracts.py`.
 
 ## Reading order and authority
 | File | Purpose |
