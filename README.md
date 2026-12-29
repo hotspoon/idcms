@@ -125,7 +125,7 @@ Revision 0004_history adds effective-dated customer, account and team membership
 
 The real DB gate is separate from offline development and doesn't require Docker on a Mac M1. After committing and pushing the branch containing the workflow, open [SQL Server P2 integration](https://github.com/hotspoon/idcms/actions/workflows/mssql.yml) on GitHub, choose **Run workflow**, select the branch and start only if included runner minutes are available. It is manual, 20 minutes maximum, Ubuntu x86-64 and an isolated SQL Server 2022 Developer container. No repository secrets, Azure account or existing database required. A random test password is generated per run. The driver is installed only in CI. The workflow prints the actual DB version and image ID.
 
-The gate executes migrations through `0008_operational_alerts`, identity/case/history checks, staging/replay, AFS/payment publication, lease ownership, contiguous checkpoints, immutable payment facts and forward-only downgrade refusal. A real green run is required. An offline skip or T-SQL preview is not sufficient. The app remains SQLite offline by default; hybrid and remote SQL Server configuration are not enabled.
+The gate executes migrations through `0010_ptp_approvals`, identity/case/history checks, staging/replay, AFS/payment publication, lease ownership, contiguous checkpoints, immutable payment facts and forward-only downgrade refusal. A real green run is required. An offline skip or T-SQL preview is not sufficient. The app remains SQLite offline by default; hybrid and remote SQL Server configuration are not enabled.
 
 ## P2.1–P2.2 — Offline feed preflight and staging foundation
 
@@ -139,7 +139,7 @@ uv run --locked --no-sync python -m app.modules.ingestion.cli --manifest ../cont
 
 Expected: golden exit 0, count 4 and source signed total AED 350.00; rejected exit 1 even though count and total match, because one row has invalid currency. Both report `published: false`. The repeated payment is counted in the source total, not yet deduplicated into payment facts. AFS fixture and typed Oracle row contracts are also included. JSON schemas are under `contracts/feeds/`.
 
-Revisions `0005_staging` through `0008_operational_alerts` add internal runs, staging, reject, preflight, feed lease, checkpoint, immutable payment-fact, durable idempotency and masked operational alert tables. Readiness requires `0008_operational_alerts` for an explicit persistent database. To upgrade a local synthetic file when ready, stop the API and run `make migrate PROFILE=offline` from the root. The migrations are additive and forward-only. The preflight CLI does not require a database or perform any migration. Verified AFS/payment publication is a trusted internal service exercised in disposable DB tests. The protected Data operations API and UI use only committed synthetic fixtures.
+Revisions `0005_staging` through `0010_ptp_approvals` add internal runs, staging, reject, preflight, feed lease, checkpoint, immutable payment-fact, durable idempotency and masked operational alert tables. Readiness requires `0010_ptp_approvals` for an explicit persistent database. To upgrade a local synthetic file when ready, stop the API and run `make migrate PROFILE=offline` from the root. The migrations are additive and forward-only. The preflight CLI does not require a database or perform any migration. Verified AFS/payment publication is a trusted internal service exercised in disposable DB tests. The protected Data operations API and UI use only committed synthetic fixtures.
 
 ```bash
 cd backend

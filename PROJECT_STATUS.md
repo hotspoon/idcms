@@ -1,9 +1,9 @@
 # Project status
 
 Last updated: 2026-12-29
-Current phase: P5 - Security, jobs and analytics
-Status: IN_PROGRESS (P3 and P4 slices committed; P5 KPI and audit digest slice added, with scheduler, security and external gates pending)
-Next slice: P5 scheduler, security and analytics integration
+Current phase: P6 - Portfolio release
+Status: IN_PROGRESS (P3-P5 local slices committed and pushed; P6 evidence note and documentation updated, required integration and benchmark evidence still pending)
+Next slice: run the available regression suite after repairing the local Python environment, then complete Oracle/MSSQL and benchmark evidence
 
 ## Toolchain check (2026-12-28)
 
