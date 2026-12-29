@@ -194,4 +194,4 @@ P2.5 integration gate: run the protected Oracle view/grant test and the existing
 - P3 added `rule_version`, structured DPD scoring, maker-checker lifecycle with optimistic row versions, and deterministic capacity-aware allocation.
 - P4 added promise-to-pay, payment matching and simulated settlement approval services with duplicate, partial and self-approval protections.
 - P5/P6 added KPI aggregation, audit digest helper and local evidence note. API/UI wiring, scheduler restart, DB permission/encryption proof, real MSSQL/Oracle gates, benchmark and end-to-end demo remain pending.
-- Ruff check and format checks PASS for the changed backend slices. Pytest is NOT RUN because the existing `.venv` points to a missing Python 3.12 interpreter. Commit and push are BLOCKED by workspace permission on `.git/index.lock` and denied SSH access to GitHub.
+- Ruff check and format checks PASS for the changed backend slices. Backend suite `backend/.venv/Scripts/pytest.exe -q backend/tests` PASS - 116 passed, 3 explicit SQL Server skips, 1 existing Starlette/httpx warning. Ruff check and format checks PASS. Oracle/MSSQL external gates and frontend rerun remain pending.
