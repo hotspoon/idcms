@@ -1,4 +1,5 @@
 import hashlib
+import hmac
 import json
 from collections.abc import Iterable
 
@@ -20,3 +21,9 @@ def digest_events(events: Iterable[AuditEvent]) -> str:
     return hashlib.sha256(
         json.dumps(canonical, sort_keys=True, separators=(",", ":")).encode()
     ).hexdigest()
+
+
+def verify_digest(events: Iterable[AuditEvent], expected: str) -> bool:
+    """Verify an externally anchored digest without mutating audit rows."""
+
+    return hmac.compare_digest(digest_events(events), expected)
