@@ -16,10 +16,12 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from app.core.config import Settings
 from app.core.db import build_engine, check_database
 from app.core.errors import problem, problem_response
+from app.modules.allocation.router import router as allocation_router
 from app.modules.cases.router import router as cases_router
 from app.modules.identity.router import router as identity_router
 from app.modules.identity.service import AuthService, utc_now
 from app.modules.ingestion.router import router as ingestion_router
+from app.modules.rules.router import router as rules_router
 
 
 class Health(BaseModel):
@@ -109,6 +111,8 @@ def create_app(
     application.include_router(identity_router)
     application.include_router(cases_router)
     application.include_router(ingestion_router)
+    application.include_router(rules_router)
+    application.include_router(allocation_router)
 
     @application.get("/api/v1/health/live", response_model=Health)
     def live() -> Health:

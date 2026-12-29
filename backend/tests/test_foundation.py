@@ -80,6 +80,11 @@ def test_openapi_describes_implemented_routes() -> None:
         "/api/v1/feeds/{feed_code}/runs",
         "/api/v1/job-runs/{run_id}/replay",
         "/api/v1/alerts",
+        "/api/v1/rule-versions",
+        "/api/v1/rule-versions/{rule_id}/submit",
+        "/api/v1/rule-versions/{rule_id}/approve",
+        "/api/v1/rule-versions/{rule_id}/activate",
+        "/api/v1/allocation/{case_id}",
     }
     assert schema == json.loads((PROJECT_ROOT / "contracts/openapi.json").read_text())
 
