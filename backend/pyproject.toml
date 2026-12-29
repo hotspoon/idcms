@@ -5,6 +5,7 @@ requires-python = ">=3.12,<3.14"
 dependencies = [
     "alembic>=1.20.1",
     "argon2-cffi>=25.1.0",
+    "cryptography>=51.0.1",
     "fastapi",
     "pydantic>=2,<3",
     "pydantic-settings>=2,<3",
